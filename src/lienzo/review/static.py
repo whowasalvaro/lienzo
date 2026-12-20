@@ -21,7 +21,8 @@ rule of `round_for`; the reviewer's session files it in `comments/`. A page
 that still holds comments saved inside it (an older `tg-comments` block) is not overwritten: they are filed first.
 `figures/<figure>/example.js` holds the figure's engine SVG with its colours named by role (`review.examples`),
 which the colour-proposal view redraws beside each palette with that proposal and the reviewer's proposed colours.
-The manifest's `examples` list every main figure by the palette rows it paints (`rows`, `live`); `example.js` is
+The manifest's `examples` list every main figure by the palette rows it paints (`rows`, `live`) and the marks of each
+colour role (`roles`), from which the page says which colours a figure uses; `example.js` is
 written only for a figure the page can redraw; for the rest the page shows the engine's build with the proposal, and in
 Custom the newest default build, if its version says it was drawn in Custom (`palette`).
 """
@@ -234,20 +235,18 @@ def payload(work: str | None, round_name: str, out_root: Path | None = None
     public["amount_l"] = list(palettes.amount_l())
     public["wada"] = palettes.wada()           # the colour editor's nearest named colours
     public["paint"] = palettes.paint()         # the pack's map from a figure's colour roles to palette rows
-    if palettes.proposal_about():
-        public["proposal_about"] = palettes.proposal_about()
     public["examples"] = {}                    # each figure's role-tagged SVG, the live example of a palette
     ex_mod = pack.optional("examples")         # the pack's module that tags them, if it has one
     built = {}
     for w in dict.fromkeys(work_of.values()) if ex_mod else ():
         built.update(ex_mod.build(out_root or REPO_ROOT / "out", w, [f for f, x in work_of.items() if x == w]))
     for fid, ex in built.items():
-        public["examples"][fid] = {"rows": ex["rows"], "live": ex["live"]}   # every figure, by the rows it paints
+        public["examples"][fid] = {k: ex[k] for k in ("rows", "live", "roles") if k in ex}   # every figure, by the rows it paints
         if ex["svg"] is None:
             continue
         rel = f"figures/{folder_of(fid)}/example.js"
         scripts[rel] = f"(window.TG_EX = window.TG_EX || {{}})[{json.dumps(fid)}] = {json.dumps(ex['svg'])};\n"
-        public["examples"][fid]["url"] = rel
+        public["examples"][fid] |= {"url": rel, "bytes": len(scripts[rel])}
     return public, images, scripts
 
 

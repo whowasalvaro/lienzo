@@ -9,7 +9,6 @@ A project holds its figures (`figures/<work>-<topic>.yaml` and `.py`), its data 
     number(spec) -> int | None       the figure's number on the review page (None: not on the page)
     column_version(label)            an outside image of a figure (e.g. a coauthor's build) as a review version
     stable(spec) -> (prefix, n)      the stable image of a numbered figure (config/latest.yaml)
-    OWN_COLOURS                      {figure id: roles} the palette examples leave as drawn
     caption_numbers(numbers, spec, fig) -> dict   numbers its captions may cite (e.g. a switch in words)
     UNFILTERED_NOTE                  the note on a figure whose precomputed layer a switch cannot reach
     version_file_name(vid) -> str | None   the static page's image name of an outside version

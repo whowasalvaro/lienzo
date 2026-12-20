@@ -33,6 +33,9 @@ folder with that file from the current one upwards.
   while it is no worse than the recorded one (0.1.11), whichever pair or key gives it; a worse value stops the
   figure. A better one builds and prints «exception can be tightened»; tightening the record is a separate step,
   never automatic.
+- **Labels on coloured cells.** `lienzo.kinds.label_on(text, fill)` picks the label's ink (white or the text colour)
+  and records the fill, so the review page's live examples pick it again when a colour is changed (0.1.16). A colour a
+  figure derives from a palette's needs its rule in the pack's `PAINT` (`derived`), or the page cannot redraw it.
 - **Caption numbers.** A number a caption states comes from the figure: `lienzo.caption_numbers(fig, {key: text})`
   fills the caption's `{{key}}` and the sidecar's `numbers`. Never type such a number into the caption.
 - **Review categories.** The review page groups figures by the workspace's `review.categories` (each project its

@@ -183,3 +183,20 @@ def panel_letter_outer(ax: plt.Axes, letter: str, title: str | None = None, *, s
         ax.annotate(title, xy=(0, 1), xycoords="axes fraction", xytext=(x0 + lab_pt + gap_pt, pad),
                     textcoords="offset points", ha="left", va="baseline", fontsize=plt.rcParams["axes.titlesize"],
                     fontweight="bold", color=style.TEXT, annotation_clip=False)
+
+
+def label_on(text, fill, by: str = "contrast") -> None:
+    """Put a label's ink on its fill: white or the text colour, by `contrast` (whichever contrasts more) or by `luma`
+    (white on a fill darker than 0.55). The label carries the fill, so a display copy recoloured in the browser picks
+    its ink again by the same rule (`review/page.html`, `TG.ink`)."""
+    from matplotlib.colors import to_hex, to_rgb
+
+    from lienzo.style import checks
+    if by == "contrast":
+        ink = max(("#FFFFFF", style.TEXT), key=lambda c: checks.contrast(to_hex(fill), c))
+    elif by == "luma":
+        ink = "#FFFFFF" if sum(w * v for w, v in zip((0.2126, 0.7152, 0.0722), to_rgb(fill))) < 0.55 else style.TEXT
+    else:
+        raise ValueError(f"label_on: by={by!r}, not contrast or luma")
+    text.set_color(ink)
+    text.set_gid(f"tg-ink-{by}-{to_hex(fill)[1:]}")

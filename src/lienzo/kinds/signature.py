@@ -32,6 +32,9 @@ from __future__ import annotations
 import matplotlib.patheffects as pe
 import matplotlib.pyplot as plt
 import numpy as np
+from matplotlib.text import Annotation
+from matplotlib.textpath import TextPath, text_to_path
+from matplotlib.transforms import Affine2D
 
 from lienzo import pack, style
 
@@ -250,19 +253,47 @@ def envelope(ax: plt.Axes, x, series: list) -> None:
     ax.fill_between(x, lo, hi, color=ENVELOPE, alpha=0.5, lw=0, zorder=2)
 
 
+class Chip(Annotation):
+    """A panel letter whose ink is centred in its chip. Matplotlib centres a text's box, which keeps blank under the
+    letter for descenders it does not have, so every letter stood high. The chip's centre is the middle of a capital's
+    height over the title's baseline, the same for every letter; a letter whose ink is off it (Q's tail) is moved."""
+
+    def __init__(self, letter: str, *args, xytext: tuple, **kw):
+        super().__init__(letter, *args, xytext=xytext, **kw)
+        ink, cap = (self._extents(x) for x in (letter, "H"))
+        advance = text_to_path.get_text_width_height_descent(letter, self.get_fontproperties(), False)[0]
+        self._middle_pt = (cap.y0 + cap.y1) / 2                          # over the baseline
+        self._nudge_pt = (advance / 2 - (ink.x0 + ink.x1) / 2, self._middle_pt - (ink.y0 + ink.y1) / 2)
+        self.xyann = (xytext[0] + self._nudge_pt[0], xytext[1] + self._nudge_pt[1])
+
+    def _extents(self, text: str):
+        return TextPath((0, 0), text, size=self.get_fontsize(), prop=self.get_fontproperties()).get_extents()
+
+    def update_bbox_position_size(self, renderer) -> None:
+        super().update_bbox_position_size(renderer)                       # its size: the text box and the pad
+        patch, px = self.get_bbox_patch(), renderer.points_to_pixels(1.0)
+        box = patch.get_path().get_extents(patch.get_transform())
+        baseline = self.get_transform().transform(self.get_unitless_position())[1] - self._nudge_pt[1] * px
+        patch.set_transform(patch.get_data_transform() + Affine2D().translate(
+            -self._nudge_pt[0] * px, baseline + self._middle_pt * px - (box.y0 + box.y1) / 2))
+
+
 def chip(ax: plt.Axes, letter: str, size: float, offset_pt: float, ha: str = "right"):
     """The panel letter as a chip, white Heavy on a data-ink square, `offset_pt` left of the axes (right-aligned
-    to the title's start by default). Returns the annotation. 0.1.11: a pack's base profile may set
-    `LETTER_CHIP = "circle"` (else `"square"`, the default) for a round chip."""
+    to the title's start by default), its ink centred in it (`Chip`). Returns the annotation. 0.1.11: a pack's base
+    profile may set `LETTER_CHIP = "circle"` (else `"square"`, the default) for a round chip."""
     cs = pack.base_profile()  # the pack's base profile
     shape = getattr(cs, "LETTER_CHIP", "square")
     if shape not in CHIP_SHAPES:
         raise ValueError(f"LETTER_CHIP {shape!r}: one of {sorted(CHIP_SHAPES)}")
-    return ax.annotate(letter, xy=(0, 1), xycoords="axes fraction",
-                       xytext=(-offset_pt, plt.rcParams["axes.titlepad"]), textcoords="offset points", ha=ha,
-                       va="baseline", fontsize=size, color="white", family=family("heavy"),
-                       bbox=dict(boxstyle=CHIP_SHAPES[shape], fc=cs.DATA_INK, ec="none"), annotation_clip=False,
-                       gid="tg-letter")
+    t = Chip(letter, xy=(0, 1), xycoords="axes fraction",
+             xytext=(-offset_pt, plt.rcParams["axes.titlepad"]), textcoords="offset points", ha=ha,
+             va="baseline", fontsize=size, color="white", family=family("heavy"),
+             bbox=dict(boxstyle=CHIP_SHAPES[shape], fc=cs.DATA_INK, ec="none"), annotation_clip=False,
+             gid="tg-letter")
+    ax.add_artist(t)
+    t.set_clip_on(False)                                                  # it hangs in the margin
+    return t
 
 
 CHIP_SHAPES = {"square": "square,pad=0.22", "circle": "circle,pad=0.18"}   # the circle: a ring of blank around the letter, as the square

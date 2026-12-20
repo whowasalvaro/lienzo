@@ -289,23 +289,25 @@ kbd { font: 12px var(--font); padding: 1px 6px; border-radius: 5px; border: 1px 
 .lede { font-size: 15px; margin-top: 4px; }
 .prow { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 12px; }
 .prow .spacer { flex: 1; }
-.about { font-size: 13px; color: var(--label-2); margin-top: 10px; max-width: 75ch; }   /* lines of 75 characters at most */
 .sh { font-size: 17px; font-weight: 700; margin: 22px 0 10px; }
 .palhead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
 .palhead h4 { font-size: 15px; font-weight: 700; }
 .palhead .pc { font-size: 12px; color: var(--label-2); }
-.wells { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
-.well { position: relative; width: 52px; min-height: 60px; padding: 5px 4px 3px; display: flex; flex-direction: column;
+.wells { display: flex; flex-wrap: wrap; gap: 6px; }
+.well { position: relative; width: 52px; min-height: 64px; padding: 5px 4px 3px; display: flex; flex-direction: column;
         align-items: center; gap: 3px; border-radius: 10px; border: 1px solid var(--separator); background: var(--content);
         color: var(--label-2); font: inherit; cursor: pointer; }
 .well:hover { border-color: var(--separator-strong); }
 .well .chip { width: 40px; height: 32px; border-radius: 7px; background: var(--c); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .14); }
 .well .pos { font-size: 12px; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.well .use { width: 22px; height: 3px; border-radius: 2px; background: currentColor; }   /* the figure shown uses it */
 .well[aria-pressed="true"] { border-color: var(--accent-fill); box-shadow: 0 0 0 2px var(--accent-fill); color: var(--accent); }
 .well .dot { position: absolute; top: -5px; right: -5px; width: 14px; height: 14px; border-radius: 50%;
              background: var(--accent-fill); border: 2px solid var(--content); }
-.pbody { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 18px; margin-top: 10px; }
-.pleft { min-width: 0; display: grid; gap: 12px; align-content: start; }
+.pbody { display: grid; grid-template: "wells example" auto "edit example" 1fr / minmax(0, 1fr) minmax(0, 1.15fr);
+         gap: 14px 18px; margin-top: 10px; }
+.pwells { grid-area: wells; min-width: 0; }
+.pleft { grid-area: edit; min-width: 0; display: grid; gap: 12px; align-content: start; }
 .well.edited .chip { background: linear-gradient(135deg, var(--c) 0 50%, var(--n) 50% 100%); }
 .editor { margin: 10px 0 12px; }
 .vars { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -322,12 +324,26 @@ kbd { font: 12px var(--font); padding: 1px 6px; border-radius: 5px; border: 1px 
 .changes .sw { width: 16px; height: 16px; vertical-align: -3px; border-radius: 4px; }
 .pickrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 8px; font-size: 13px; }
 .pick input[type="color"] { width: 28px; height: 28px; padding: 0; border: 0; background: none; cursor: pointer; }
-.pex { min-width: 0; }
+.pex { grid-area: example; min-width: 0; }
 .exbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-bottom: 8px; }
 .exbar .label { margin: 0; }
 .exbar select { flex: 1 1 14em; min-width: 0; }
 .exfig { background: #FFFFFF; border: 1px solid var(--separator); border-radius: 9px; padding: 8px; min-height: 120px; }
 .exfig svg, .exfig img { display: block; width: 100%; height: auto; }
+/* where a colour is: the rest of the figure pales, each place is boxed; the words and buttons stand above it */
+.exfig svg .dim { opacity: .13 !important; }   /* over an opacity the engine wrote on the mark */
+.exfig .ring, .exfig .halo { fill: none; vector-effect: non-scaling-stroke; }
+.exfig .halo { stroke: #FFFFFF; stroke-width: 5px; }
+.exfig .ring { stroke: #1D1D1F; stroke-width: 1.5px; stroke-dasharray: 5 3; }
+.exfig .ring.on { stroke-width: 2.5px; stroke-dasharray: none; }
+.exfig .tag { fill: #1D1D1F; stroke: #FFFFFF; stroke-width: 3px; paint-order: stroke; font: 700 12px var(--font); }
+.locate { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-height: 44px; margin-bottom: 6px; font-size: 13px; }
+.locate .words { flex: 1 1 15em; min-width: 0; }
+.locate .steps { display: flex; align-items: center; gap: 4px; }
+.locate .btn { min-height: 32px; min-width: 32px; padding: 0 10px; font-size: 13px; }
+.locate .arrow { font-size: 20px; line-height: 1; padding-bottom: 3px; }
+.locate .count { font-variant-numeric: tabular-nums; white-space: nowrap; }
+@media (pointer: coarse) { .locate .btn { min-height: 44px; min-width: 44px; } }
 .exfig .hint { color: #55555A; }   /* the box is white in both modes, so its note is dark in both */
 .from { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; }   /* Custom */
 .from select { min-height: 32px; }
@@ -379,7 +395,7 @@ dialog p { color: var(--label-2); font-size: 13px; margin-bottom: 12px; }
   .ins-meta > .capcard { margin-top: 14px; }
   .ins-notes { order: 2; }
 }
-@media (max-width: 1100px) { .pbody { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 1100px) { .pbody { grid-template: "wells" "example" "edit" / minmax(0, 1fr); } }
 @media (max-width: 700px) {
   body { overflow: auto; }
   body.menuopen { overflow: hidden; }
@@ -387,6 +403,7 @@ dialog p { color: var(--label-2); font-size: 13px; margin-bottom: 12px; }
   .bar { height: auto; flex-wrap: wrap; padding: 6px 10px 2px; row-gap: 0; }
   .bar .btn { min-height: 44px; height: 44px; min-width: 44px; }   /* 0.1.13: a finger's size, on this layout only */
   .bar .btn.icon { width: 44px; }
+  .locate .btn { min-height: 44px; min-width: 44px; }
   .bar .lead { flex-basis: 100%; }
   /* 0.1.12: the status shares the second row with the name and Finish round… (it had a row of its own: a 103 px bar) */
   .bar .trail { flex: 1 1 auto; justify-content: flex-end; }
@@ -625,8 +642,9 @@ const TG = (() => {
      proposal, and with proposed colours, as the engine would draw it. Tested against Python. */
   const lin = (h) => [1, 3, 5].map((i) => { const s = parseInt(h.slice(i, i + 2), 16) / 255;
     return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; });
-  function oklab(h) {
-    const [r, g, b] = lin(h);
+  const whole = (x) => { const n = Math.floor(x), d = x - n; return d > 0.5 || (d === 0.5 && n % 2) ? n + 1 : n; };   // a half to the even number, as Python rounds
+  const oklab = (h) => linLab(lin(h));
+  function linLab([r, g, b]) {
     const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
     const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
     const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
@@ -640,7 +658,7 @@ const TG = (() => {
                  -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s];
     return "#" + rgb.map((v) => { v = Math.min(1, Math.max(0, v));
       const e = v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055;
-      return Math.round(e * 255).toString(16).padStart(2, "0"); }).join("").toUpperCase();
+      return whole(e * 255).toString(16).padStart(2, "0"); }).join("").toUpperCase();
   }
   const lchHex = (L, C, h) => labHex(L, C * Math.cos(h * Math.PI / 180), C * Math.sin(h * Math.PI / 180));
   const hueOf = (h) => { const [, a, b] = oklab(h); return Math.atan2(b, a) * 180 / Math.PI; };
@@ -653,37 +671,143 @@ const TG = (() => {
   }
   function tint(h, f) {               // the base profile's tint: mixed with white, f = 1 keeps the colour
     return "#" + [1, 3, 5].map((i) => { const c = parseInt(h.slice(i, i + 2), 16) / 255;
-      return Math.round((1 - (1 - c) * f) * 255).toString(16).padStart(2, "0"); }).join("").toUpperCase();
+      return whole((1 - (1 - c) * f) * 255).toString(16).padStart(2, "0"); }).join("").toUpperCase();
   }
-  /* The figures of one palette's example menu: every figure that paints it (`examples`: {id: {rows, live, url}}), in the
-     page's order; and the one shown first: of those the page redraws, the one that paints it most, else the first. */
+  /* The colour checks of the engine (style.checks), for the colours a figure derives from a palette's. */
+  const CVD = { protan: [[0.152286, 1.052583, -0.204868], [0.114503, 0.786281, 0.099216], [-0.003882, -0.048116, 1.051998]],
+                deutan: [[0.367322, 0.860646, -0.227968], [0.280085, 0.672501, 0.047413], [-0.011820, 0.042940, 0.968881]] };
+  const luminance = (h) => { const [r, g, b] = lin(h); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+  function seen(h) {                  // one colour as the checks see it: normal vision, both deficiencies, in greyscale
+    const l = lin(h), y = luminance(h);
+    const as = (m) => linLab(m.map((r) => Math.min(1, Math.max(0, r[0] * l[0] + r[1] * l[1] + r[2] * l[2]))));
+    return { normal: linLab(l), protan: as(CVD.protan), deutan: as(CVD.deutan),
+             grey: y > 0.008856 ? (116 * Math.cbrt(y) - 16) / 100 : 9.033 * y };
+  }
+  const apart = (a, b, kind) => 100 * Math.hypot(a[kind][0] - b[kind][0], a[kind][1] - b[kind][1], a[kind][2] - b[kind][2]);
+  /* A fill and a line derived from one palette colour: its hue kept, its lightness (then chroma) moved by the smallest
+     step, and the fill's tint, that keep the two apart from each other and from the figure's other colours. The rule is
+     the pack's: {chroma: [...], light: [...], tints: [...], others: [...], min_de, min_cvd, min_grey, tint}. */
+  const derivedOf = new Map();
+  function derive(base, rule) {
+    const key = base + JSON.stringify(rule);
+    if (derivedOf.has(key)) return derivedOf.get(key);
+    const [L, A, B] = oklab(base), C = Math.hypot(A, B), h = Math.atan2(B, A) * 180 / Math.PI;
+    const others = rule.others.map(seen);
+    let best = null, got = null;
+    search: for (const dc of rule.chroma) for (const dl of rule.light) {
+      const line = lchHex(L + dl, C + dc, h), l = seen(line);
+      for (const t of rule.tints) {
+        const fill = tint(line, t), f = seen(fill);
+        const pairs = [[f, l], ...others.map((o) => [f, o]), ...others.map((o) => [l, o])];
+        if (pairs.some(([x, y]) => apart(x, y, "protan") < rule.min_cvd || apart(x, y, "deutan") < rule.min_cvd
+                                || Math.abs(x.grey - y.grey) < rule.min_grey)) continue;
+        const nv = Math.min(...pairs.map(([x, y]) => apart(x, y, "normal")));
+        if (nv >= rule.min_de) { got = { fill, line }; break search; }
+        if (!best || nv > best.nv) best = { nv, fill, line };
+      }
+    }
+    got = got || best || { fill: tint(base, rule.tint), line: base };
+    derivedOf.set(key, got);
+    return got;
+  }
+  /* The ink of a label drawn on `fill`, as the engine's `label_on` chooses it: white or `dark`. */
+  function ink(by, fill, dark) {
+    if (by === "luma") {
+      const [r, g, b] = [1, 3, 5].map((i) => parseInt(fill.slice(i, i + 2), 16) / 255);
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b < 0.55 ? "#FFFFFF" : dark;
+    }
+    const against = (c) => { const x = luminance(fill), y = luminance(c); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+    return against("#FFFFFF") >= against(dark) ? "#FFFFFF" : dark;
+  }
+  /* The figures of one palette's example menu: every figure that paints it (`examples`: {id: {rows, live, url, roles}}),
+     in the page's order; and the one shown first: of those the page redraws, the one that shows the most of the
+     palette's colours, then the one that paints it most, a light file before a heavy one; else the first. */
+  const HEAVY = 2e6;
   const drawnLive = (ex, fid, role) => !!ex[fid] && !!ex[fid].url && (ex[fid].live || []).includes(role);
   const usesPalette = (figures, ex, role) => figures.filter((f) => ex[f.id] && ex[f.id].rows[role]);
-  function firstExample(figures, ex, role) {
+  function firstExample(figures, ex, role, P) {
     const all = usesPalette(figures, ex, role), live = all.filter((f) => drawnLive(ex, f.id, role));
-    return live.reduce((a, b) => (ex[b.id].rows[role] > ex[a.id].rows[role] ? b : a), live[0]) || all[0] || null;
+    const rank = (f) => [(ex[f.id].bytes || 0) < HEAVY ? 1 : 0, P ? positions(ex[f.id], role, P).length : 0, ex[f.id].rows[role]];
+    const over = (x, y) => { const i = x.findIndex((v, k) => v !== y[k]); return i >= 0 && x[i] > y[i]; };
+    return live.reduce((a, b) => (over(rank(b), rank(a)) ? b : a), live[0]) || all[0] || null;
   }
   const rule0 = (hue, amountL) => lchHex(amountL[0], 0.008, hue);   // the base profile's _rule(0, hue, chroma)
   /* The colour a role takes in palette set P = {rows: {name: [hex…]}, names: {name: [slot…]}, keep: Set of rows to
      leave as drawn, amount_l, map}; null: leave the element as drawn. `map` (the pack's, M.paint) says which
      palette row a role's category takes: {category: {row, by: "name" | "index", skip: [slot…], special: {slot:
-     [row, i]}} or {ramps: {slot: row}}}. */
+     [row, i]}, derived: {modifier: {take: "fill" | "line", …the rule of `derive`}}} or {ramps: {slot: row}}}. */
   function paint(role, P) {
-    const [cat, slot, mod] = role.split("|"), m = (P.map || {})[cat];
-    const pick = (row, i) => (P.keep.has(row) || i < 0 || !P.rows[row] || i >= P.rows[row].length ? null : P.rows[row][i]);
-    if (!m) return null;
-    if (m.ramps) {
-      const row = m.ramps[slot] || null;
-      if (!row || P.keep.has(row)) return null;
-      return through(P.rows[row], +/v([\d.]+)/.exec(mod)[1]);
-    }
-    if ((m.skip || []).includes(slot)) return null;
-    const sp = (m.special || {})[slot];
-    const base = sp ? pick(sp[0], sp[1]) : pick(m.row, m.by === "index" ? +slot : (P.names[m.row] || []).indexOf(slot));
-    if (!base) return null;
+    const o = origin(role, P);
+    if (!o || P.keep.has(o.row)) return null;
+    const cols = P.rows[o.row];
+    if (o.ramp !== undefined) return through(cols, o.ramp);
+    const base = cols[o.at[0][0]], mod = o.mod;
+    if (o.rule) return derive(base, o.rule)[o.rule.take];
     if (mod && mod[0] === "t") return tint(base, +mod.slice(1));
     if (mod && mod[0] === "v") return through([rule0(hueOf(base), P.amount_l), base], +/v([\d.]+)/.exec(mod)[1]);
     return base;
+  }
+  /* Where a role takes its colour: {row, at: [[index in the row, weight]…], …}, or null when no palette row gives it. */
+  function origin(role, P) {
+    const [cat, slot, mod] = role.split("|"), m = (P.map || {})[cat];
+    if (!m) return null;
+    const size = (row) => (P.rows[row] || []).length;
+    if (m.ramps) {
+      const row = m.ramps[slot], n = row ? size(row) : 0;
+      if (!n) return null;
+      const v = Math.min(1, Math.max(0, +/v([\d.]+)/.exec(mod)[1])), x = v * (n - 1), i = Math.min(n - 2, Math.floor(x));
+      return { row, ramp: v, at: [[i, 1 - (x - i)], [i + 1, x - i]] };
+    }
+    if ((m.skip || []).includes(slot)) return null;
+    const sp = (m.special || {})[slot], row = sp ? sp[0] : m.row;
+    const i = sp ? sp[1] : m.by === "index" ? +slot : (P.names[row] || []).indexOf(slot);
+    if (i < 0 || i >= size(row)) return null;
+    const part = mod && (mod[0] === "t" ? +mod.slice(1) : mod[0] === "v" ? +/v([\d.]+)/.exec(mod)[1] : 1);
+    return { row, mod, rule: (m.derived || {})[mod], at: [[i, mod ? part : 1]] };
+  }
+  /* Does the colour at `position` (from 1) of palette `row` show in what this role paints? SHOWN: the least share of it. */
+  const SHOWN = 0.02;
+  function touches(role, P, row, position) {
+    const o = origin(role, P);
+    return !!o && o.row === row && o.at.some(([i, w]) => i === position - 1 && w >= SHOWN);
+  }
+  /* The marks of a figure the colour paints (its `roles`: {role: marks}); null when the page does not know them. */
+  function marksOf(example, row, position, P) {
+    if (!example || !example.roles) return null;
+    return Object.entries(example.roles).reduce((n, [r, k]) => n + (touches(r, P, row, position) ? k : 0), 0);
+  }
+  const positions = (example, row, P) => (P.rows[row] || []).map((_, i) => i + 1).filter((i) => marksOf(example, row, i, P));
+  /* A mark's box with `pad` around it, never smaller than `least` each way: the box drawn around it. */
+  function ring(b, pad, least) {
+    const w = Math.max(b.x1 - b.x0 + 2 * pad, least), h = Math.max(b.y1 - b.y0 + 2 * pad, least);
+    const x = (b.x0 + b.x1 - w) / 2, y = (b.y0 + b.y1 - h) / 2;
+    return { x0: x, y0: y, x1: x + w, y1: y + h };
+  }
+  /* Marks' boxes {x0, y0, x1, y1} whose rings meet (on a grid of `pad`) joined into places, in reading order:
+     [{x0, y0, x1, y1, n: marks}]. */
+  function places(boxes, pad, least) {
+    const owner = new Map(), up = boxes.map((_, i) => i);
+    const root = (i) => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; };
+    boxes.forEach((b, i) => {
+      const r = ring(b, pad, least);
+      for (let x = Math.floor(r.x0 / pad); x <= Math.floor(r.x1 / pad); x++)
+        for (let y = Math.floor(r.y0 / pad); y <= Math.floor(r.y1 / pad); y++) {
+          const k = x + "," + y, o = owner.get(k);
+          if (o === undefined) owner.set(k, i); else up[root(i)] = root(o);
+        }
+    });
+    const out = new Map();
+    boxes.forEach((b, i) => {
+      const p = out.get(root(i));
+      if (!p) out.set(root(i), { x0: b.x0, y0: b.y0, x1: b.x1, y1: b.y1, n: 1 });
+      else { p.x0 = Math.min(p.x0, b.x0); p.y0 = Math.min(p.y0, b.y0); p.x1 = Math.max(p.x1, b.x1); p.y1 = Math.max(p.y1, b.y1); p.n++; }
+    });
+    const rows = [], mid = (p) => (p.y0 + p.y1) / 2;        // a row: the places whose middle is within its first one's height
+    for (const p of [...out.values()].sort((a, b) => mid(a) - mid(b))) {
+      const r = rows[rows.length - 1];
+      if (r && mid(p) <= Math.max(r[0].y1, mid(r[0]) + least / 2)) r.push(p); else rows.push([p]);
+    }
+    return rows.flatMap((r) => r.sort((a, b) => a.x0 - b.x0));
   }
 
   /* rounds and files */
@@ -752,7 +876,7 @@ const TG = (() => {
            shownFigures, startIndex,
            labelOf, preferred, effective, findProposal, setProposal, proposalCount, total, merge, since, exported,
            nextRound, earlierFor, earlierForProposal, setEdit, edits, hexOf, oklab, labHex, lchHex, hueOf, through, tint, paint,
-           drawnLive, usesPalette, firstExample };
+           derive, ink, origin, touches, marksOf, positions, ring, places, drawnLive, usesPalette, firstExample };
 })();
 if (typeof module !== "undefined") module.exports = TG;
 </script>
@@ -996,12 +1120,11 @@ function customChoice(role) {
   const d = customOptions(role).find((o) => o.default);
   return d ? d.key : undefined;
 }
-/* the page's texts for Custom come from the pack (M.custom: character, eyebrow, about, changes_note); a pack
+/* the page's texts for Custom come from the pack (M.custom: character, eyebrow, changes_note); a pack
    that gives none, such as a blank one, gets these neutral ones. */
 const CUSTOM_TEXT = {
   character: "Each palette taken from the palettes you choose; a role with none chosen is greyscale",
   eyebrow: "Your own combination of palettes · internal evaluation",
-  about: "Choose for each palette the published palette that supplies it. A palette with none chosen is drawn in greyscale, the neutral start. Select a colour to comment on it or to propose another one. A colour or palette you change here is changed in Custom itself in the next release, never added as a new palette.",
   changes_note: "",
 };
 const customText = (k) => { const t = (M.custom || {})[k]; return t == null ? CUSTOM_TEXT[k] : t; };
@@ -1048,6 +1171,7 @@ const miniOf = (p) => p.roles[0] ? p.roles[0].colors.slice(0, 4).map((c) => `<i 
 /* ---------- the menu (0.1.14) ----------
    The button names what is shown; the menu lists the palettes and the figures. Choosing one shows it and hides the menu;
    the filter, the fold and the stars leave it open. Focus goes to the row shown and back to the button. */
+const oneColumn = matchMedia("(max-width: 1100px)");   // as in the style: a palette's colours, example and editor stacked
 const phone = matchMedia("(max-width: 700px)");   // as in the style: below it the menu is a sheet over the page
 let menuOpen = false;
 const menuHas = (k) => items.some((x) => x.type === k);
@@ -1556,7 +1680,7 @@ function renderProposal(it) {
     ${customOptions(r.role).map((o) => `<option value="${esc(o.key)}"${o.key === r.from ? " selected" : ""}>${esc(o.name)}</option>`).join("")}
     ${r.from === GREY ? `<option value="${GREY}" selected>Greyscale</option>` : ""}
     <option value="${EMPTY}"${r.empty ? " selected" : ""}>Empty</option></select></label>`;
-  const wells = (r, ri) => r.colors.map((c, i) => `<button type="button" class="well" data-ri="${ri}" data-pos="${i + 1}" style="--c:${esc(c)}" aria-pressed="false"><span class="chip"></span><span class="pos">${i + 1}</span><span class="dot" hidden></span></button>`).join("");
+  const wells = (r, ri) => r.colors.map((c, i) => `<button type="button" class="well" data-ri="${ri}" data-pos="${i + 1}" style="--c:${esc(c)}" aria-pressed="false"><span class="chip"></span><span class="pos">${i + 1}</span><span class="use" hidden></span><span class="dot" hidden></span></button>`).join("");
   box.innerHTML = `<div class="phead">
       <p class="eyebrow">${cu ? esc(customText("eyebrow"))
         : `Colour proposal ${M.proposals.indexOf(p) + 1} of ${M.proposals.length} · internal evaluation: the engine's figures stay as they are until a proposal is chosen`}</p>
@@ -1565,9 +1689,7 @@ function renderProposal(it) {
       <div class="prow">${cu && !p.checks.length ? "" : `<span class="badge ${bad ? "fail" : "pass"}">${bad ? `${bad} of ${n} checks fail` : `All ${n} checks pass`}</span>`}
         <span class="spacer"></span>
         <button class="btn" type="button" id="pPref" aria-pressed="${PREF === key}" title="${PREF === key ? "Your preferred palette: shown first in every figure; click to unset it" : "Show this palette first in every figure, at once; kept in this browser and saved with the round"}">${ICON.star(14)} Preferred palette</button>
-        <button class="btn" type="button" id="pRestore"${p.key && M.proposals.length ? "" : " disabled"} title="Open the engine's own palettes; nothing is changed">Show engine palettes</button></div>
-      ${cu ? `<p class="about">${customText("about")}</p>`
-      : `<p class="about">${esc(M.proposal_about || "Each proposal is a set of palettes made to work together across every colour role. Select a colour to comment on it or to propose another one; the palette itself never changes. Everything saves with the round.")}</p>`}</div>
+        <button class="btn" type="button" id="pRestore"${p.key && M.proposals.length ? "" : " disabled"} title="Open the engine's own palettes; nothing is changed">Show engine palettes</button></div></div>
     ${p.changes ? `<details class="card"><summary>Colours changed from the palettes you chose · ${p.changes.length}</summary>
       <ul class="changes">${p.changes.map((c) => `<li><span class="sw" style="--c:${esc(c.old)}"></span> <span class="hex">${esc(c.old)}</span> →
         <span class="sw" style="--c:${esc(c.new)}"></span> <span class="hex">${esc(c.new)}</span> <b>${esc(c.role)} ${c.position}</b>: ${esc(c.why)}</li>`).join("")}</ul>
@@ -1577,13 +1699,14 @@ function renderProposal(it) {
     <h3 class="sh">Palettes</h3>
     ${p.roles.map((r, ri) => `<section class="card pal" id="pal-${ri}" aria-labelledby="palh-${ri}">
       <div class="palhead"><h4 id="palh-${ri}">${esc(r.role)}</h4>${cu ? from(r, ri) : ""}<span class="pc" id="pc-${ri}"></span></div>
-      <div class="pbody"><div class="pleft">
+      <div class="pbody"><div class="pwells">
         ${r.empty ? `<div class="colour-empty">Empty palette: no colours. Say in the comment below what it should become (for example, «make this palette again»).</div>`
-          : `<div class="wells" role="group" aria-label="${esc(r.role)}: ${r.colors.length} colour${r.colors.length === 1 ? "" : "s"}">${wells(r, ri)}</div>`}
-        <div class="field" id="pcol-${ri}"></div>
+          : `<div class="wells" role="group" aria-label="${esc(r.role)}: ${r.colors.length} colour${r.colors.length === 1 ? "" : "s"}">${wells(r, ri)}</div>`}</div>
+      ${exampleBox(it, r, ri)}
+      <div class="pleft"><div class="field" id="pcol-${ri}"></div>
         <div class="field"><label for="pp-${ri}">Comment on the palette «${esc(r.role)}»</label><textarea id="pp-${ri}" class="short"></textarea></div>
         <ul class="clist" id="pl-${ri}"></ul>
-      </div>${exampleBox(it, r, ri)}</div></section>`).join("")}
+      </div></div></section>`).join("")}
     ${cu && !p.checks.length ? "" : `<details class="card"><summary>Checks · ${n - bad} of ${n} pass</summary><ul class="checklist">${p.checks.map((c) =>
       `<li class="${esc(c.state)}"><span class="st">${c.state === "pass" ? "Passes" : c.state === "fail" ? "Fails" : c.state === "warn" ? "Warning" : "Note"}</span> ${esc(c.check)}: ${esc(c.detail)}</li>`).join("")}</ul></details>`}
     <p class="sources">Sources: ${(M.proposal_sources || []).map((s) => `${esc(s.name)}: ${esc(s.citation)}, ${esc(s.url)} (${esc(s.licence)})`).join("; ")}.</p>`;
@@ -1600,8 +1723,9 @@ function renderProposal(it) {
     w.onclick = () => {
       const ri = +w.dataset.ri, role = p.roles[ri].role, pos = +w.dataset.pos, sel = picked[key] || (picked[key] = {});
       sel[role] = sel[role] === pos ? null : pos;
-      colourField(it, ri); marks(it, ri);
-      if (sel[role]) $("pc-t-" + ri).focus();
+      exPlace[`${key}::${role}`] = -1;
+      colourField(it, ri); marks(it, ri); if (box.querySelector("#exloc-" + ri)) locate(it, ri);
+      if (sel[role] && !oneColumn.matches) $("pc-t-" + ri).focus({ preventScroll: true });   // in one column the figure comes next, not the keyboard
     };
     w.onkeydown = (ev) => {                        // arrow keys move along the palette
       if (ev.key !== "ArrowLeft" && ev.key !== "ArrowRight") return;
@@ -1612,7 +1736,7 @@ function renderProposal(it) {
   p.roles.forEach((r, ri) => {
     const s = $("exsel-" + ri);
     if (!s) return;
-    s.onchange = () => { exChoice[`${key}::${r.role}`] = s.value; drawExample(it, ri); };
+    s.onchange = () => { exPlace[`${key}::${r.role}`] = -1; exChoice[`${key}::${r.role}`] = s.value; drawExample(it, ri); };
     const open = $("exopen-" + ri);
     if (open) open.onclick = () => {
       const k = figureItem(s.value), f = items[k].f, vi = f.versions.findIndex((v) => v.id === (p.version || f.newest));
@@ -1636,12 +1760,13 @@ const isLive = (fid, role) => TG.drawnLive(M.examples || {}, fid, role);
 function exampleBox(it, r, ri) {
   const cu = !!it.p.custom, ex = M.examples || {}, cases = TG.usesPalette(M.figures, ex, r.role), n = cases.length;
   if (!n) return `<div class="pex"><div class="exnone">No figure on this page uses this palette.</div></div>`;
-  const first = TG.firstExample(M.figures, ex, r.role), built = cu ? " (last build)" : " (engine build)";
+  const first = TG.firstExample(M.figures, ex, r.role, paletteSet(it)), built = cu ? " (last build)" : " (engine build)";
   const options = (fs) => fs.map((f) => `<option value="${esc(f.id)}"${f === first ? " selected" : ""}>${esc(f.short)} · ${esc(f.title)}${isLive(f.id, r.role) ? "" : built}</option>`).join("");
   const papers = filterCats().map((c) => [c, cases.filter((f) => f.category === c.id)]).filter(([, fs]) => fs.length);
   return `<div class="pex"><div class="exbar"><label class="label" for="exsel-${ri}">Example</label>
       <select id="exsel-${ri}">${papers.length ? papers.map(([c, fs]) => `<optgroup label="${esc(c.title)}">${options(fs)}</optgroup>`).join("") : options(cases)}</select>
       ${cu ? "" : `<button class="btn plain" type="button" id="exopen-${ri}">Open the figure</button>`}</div>
+    <div class="locate" id="exloc-${ri}"></div>
     ${r.empty ? `<p class="placeholder" id="exph-${ri}">Placeholder: this palette is empty, so the example shows the engine's colours for it.</p>` : ""}
     <div class="exfig${r.empty ? " placeholder" : ""}" id="exfig-${ri}" role="img" aria-label="Example figure drawn with this palette${r.empty ? " (engine colours as placeholders)" : ""}"><p class="hint">Loading…</p></div>
     <p class="hint" id="exhint-${ri}">${n} figure${n === 1 ? "" : "s"} on this page use${n === 1 ? "s" : ""} this palette.</p></div>`;
@@ -1681,17 +1806,146 @@ async function drawExample(it, ri) {
     box.innerHTML = v ? `<img src="${esc(v.url)}" alt="${esc(f.short)} drawn by the engine with ${esc(it.p.name)}">
       <p class="hint">${note}</p>`
       : `<p class="hint">No build of ${esc(f.short)} with ${esc(it.p.name)} on this page.</p>`;
-    return;
+    box.dataset.fid = "";
+    return locate(it, ri);
   }
   const svg = await loadExample(fid);
   if (s.value !== fid) return;                     // another figure was chosen meanwhile
-  if (!svg) { box.innerHTML = `<p class="hint">This example could not be read.</p>`; return; }
-  box.innerHTML = svg;
-  const P = paletteSet(it), el = box.querySelector("svg");
-  el.removeAttribute("width"); el.removeAttribute("height");
-  for (const [attr, prop] of [["data-f", "fill"], ["data-s", "stroke"]]) {
-    for (const n of box.querySelectorAll(`[${attr}]`)) { const c = TG.paint(n.getAttribute(attr), P); if (c) n.style[prop] = c; }
+  if (!svg) { box.innerHTML = `<p class="hint">This example could not be read.</p>`; box.dataset.fid = ""; return locate(it, ri); }
+  const fresh = box.dataset.fid !== fid;
+  if (fresh) {
+    box.innerHTML = svg; box.dataset.fid = fid;
+    const el = box.querySelector("svg");
+    el.removeAttribute("width"); el.removeAttribute("height");
   }
+  const P = paletteSet(it);
+  for (const [attr, prop] of [["data-f", "fill"], ["data-s", "stroke"]])
+    for (const n of box.querySelectorAll(`[${attr}]`)) put(n, prop, TG.paint(n.getAttribute(attr), P));
+  for (const n of box.querySelectorAll("[data-i]")) {      // a label takes the ink its new fill needs
+    const [by, role] = n.getAttribute("data-i").split(";"), fill = TG.paint(role, P);
+    put(n, "fill", fill && TG.ink(by, fill, (M.paint || {}).ink || "#333333"));
+  }
+  if (fresh) locate(it, ri);
+}
+function put(n, prop, colour) {      // a colour, or with none the one the engine drew
+  const drawn = n.drawn || (n.drawn = {});
+  if (!(prop in drawn)) drawn[prop] = n.style[prop];
+  n.style[prop] = colour || drawn[prop];
+}
+
+/* ---------- where a colour is ----------
+   The selected colour of a palette in the figure shown beside it: its marks stay as they are and the rest pales; each
+   place is boxed (a box is never under 22 px, so a mark of one pixel is found) and numbered, and the buttons go from
+   place to place, enlarged. A figure that does not use the colour says so and offers one that does. */
+const exPlace = {};                                  // "proposal::palette" -> the place enlarged (-1: the whole figure)
+const RING_MIN = 22, RING_PAD = 4, NUMBERED = 24;      // screen pixels; with more places, no numbers
+const LEAVES = "path, use, rect, circle, line, polyline, polygon, text, image";
+function clipBox(el, svg) {          // the box an element is clipped to, as the engine writes its clip paths
+  const c = el.closest("[clip-path]"), id = c && /#([^)"']+)/.exec(c.getAttribute("clip-path"));
+  const shape = id && svg.querySelector(`[id="${id[1]}"] > *`);
+  if (!shape) return null;
+  if (shape.tagName === "rect") { const [x, y, w, h] = ["x", "y", "width", "height"].map((a) => +shape.getAttribute(a)); return [x, y, x + w, y + h]; }
+  const n = (shape.getAttribute("d") || "").match(/-?\d+\.?\d*/g);
+  if (!n) return null;
+  const xs = n.filter((_, i) => !(i % 2)).map(Number), ys = n.filter((_, i) => i % 2).map(Number);
+  return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+}
+function marksAt(svg, P, row, pos) { // the elements the colour paints, and their boxes in the figure's own units
+  const on = new Set();
+  const shared = (n) => n.closest("defs") && n.id ? [...svg.querySelectorAll("use")].filter((u) => (u.getAttribute("href") || u.getAttribute("xlink:href")) === "#" + n.id) : [n];
+  for (const n of svg.querySelectorAll("[data-f], [data-s]"))
+    if ([n.getAttribute("data-f"), n.getAttribute("data-s")].some((r) => r && TG.touches(r, P, row, pos))) shared(n).forEach((x) => on.add(x));
+  const labels = new Set([...svg.querySelectorAll("[data-i]")].filter((n) => TG.touches(n.getAttribute("data-i").split(";")[1], P, row, pos)));
+  const m = svg.getScreenCTM().inverse(), clips = new Map(), boxes = [];
+  for (const n of on) {
+    const r = n.getBoundingClientRect();
+    if (!r.width && !r.height && n.style.strokeLinecap !== "round") continue;   // nothing drawn, unless a round dot
+    const line = n.getAttribute("data-s"), edge = n.style.stroke && n.style.stroke !== "none" ? parseFloat(n.style.strokeWidth || 1) : 0;
+    if (!(line && TG.touches(line, P, row, pos)) && Math.min(r.width, r.height) * m.a <= edge) continue;   // under its own outline
+    const b = { x0: r.left * m.a + m.e, y0: r.top * m.d + m.f, x1: r.right * m.a + m.e, y1: r.bottom * m.d + m.f };
+    const key = n.closest("[clip-path]");
+    if (!clips.has(key)) clips.set(key, clipBox(n, svg));
+    const c = clips.get(key);
+    if (c) { b.x0 = Math.max(b.x0, c[0]); b.y0 = Math.max(b.y0, c[1]); b.x1 = Math.min(b.x1, c[2]); b.y1 = Math.min(b.y1, c[3]); }
+    if (b.x1 >= b.x0 && b.y1 >= b.y0) boxes.push(b);
+  }
+  return { on, labels, boxes };
+}
+function locate(it, ri) {
+  const box = $("exfig-" + ri), bar = $("exloc-" + ri), s = $("exsel-" + ri), r = it.p.roles[ri];
+  if (!box || !s) return;
+  const pos = r.empty ? null : (picked[it.key] || {})[r.role] || null, P = paletteSet(it), ex = M.examples || {};
+  const short = (fid) => items[figureItem(fid)].f.short, uses = (fid, i) => TG.marksOf(ex[fid], r.role, i, P);
+  document.querySelectorAll(`#pal-${ri} .well`).forEach((w) => { w.querySelector(".use").hidden = !uses(s.value, +w.dataset.pos); });
+  marks(it, ri);                      // the colours' names say it too
+  for (const o of s.options) {        // the menu says which figures go without the selected colour
+    const words = o.dataset.words || (o.dataset.words = o.textContent);
+    o.textContent = pos && uses(o.value, pos) === 0 ? `${words} · without colour ${pos}` : words;
+  }
+  const svg = box.querySelector("svg");
+  if (svg) {
+    svg.querySelectorAll(".dim").forEach((n) => n.classList.remove("dim"));
+    svg.querySelectorAll(".rings").forEach((n) => n.remove());
+    if (svg.whole) svg.setAttribute("viewBox", svg.whole.join(" "));
+    else svg.whole = svg.getAttribute("viewBox").split(/[\s,]+/).map(Number);
+  }
+  if (!pos) { bar.innerHTML = r.empty ? "" : `<span class="words hint">Select a colour to see where it is in the figure. A bar under a colour: ${esc(short(s.value))} uses it.</span>`; return; }
+  const name = (r.names || [])[pos - 1], what = `Colour ${pos}${name ? ` (${esc(name)})` : ""}`;
+  const at = svg ? marksAt(svg, P, r.role, pos) : null, n = at ? at.boxes.length : 0;
+  if (!n) {                           // not here: say so, and offer a figure that uses it
+    const others = [...s.options].map((o) => o.value).filter((fid) => fid !== s.value && uses(fid, pos));
+    const best = others.filter((fid) => isLive(fid, r.role)).sort((a, b) => uses(b, pos) - uses(a, pos))[0] || others[0];
+    const drawn = !svg && uses(s.value, pos) !== 0;
+    bar.innerHTML = `<span class="words" role="status"><b>${drawn ? `${what} cannot be marked in ${esc(short(s.value))}, shown as the engine built it.` : `${esc(short(s.value))} does not use ${what.replace("Colour", "colour")}.`}</b>
+      ${best ? "" : drawn ? "" : " No other figure on this page does either."}</span>
+      ${best ? `<span class="steps"><button class="btn" type="button" data-go="${esc(best)}">Show ${esc(short(best))}, which uses it</button></span>` : ""}`;
+    const go = bar.querySelector("[data-go]");
+    if (go) go.onclick = () => { s.value = best; s.onchange(); };
+    return;
+  }
+  for (const x of svg.querySelectorAll(LEAVES)) {
+    if (x.closest("defs, clipPath, pattern")) continue;
+    let up = x; while (up !== svg && !at.on.has(up) && !at.labels.has(up)) up = up.parentNode;
+    if (up === svg) x.classList.add("dim");
+  }
+  const [vx, vy, vw, vh] = svg.whole, px = vw / (svg.getBoundingClientRect().width || vw);      // figure units in one screen pixel
+  const spots = TG.places(at.boxes, RING_PAD * px, RING_MIN * px), k = `${it.key}::${r.role}`;
+  const hold = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+  const draw = () => {
+    const i = Math.min(exPlace[k] ?? -1, spots.length - 1), p = spots[i];
+    let w = vw;
+    if (p) {                          // the place and as much around it, in the figure's own proportions
+      w = Math.min(vw, vw / 40 + 2 * Math.max(p.x1 - p.x0, (p.y1 - p.y0) * vw / vh));
+      const h = w * vh / vw;
+      svg.setAttribute("viewBox", [hold((p.x0 + p.x1 - w) / 2, vx, vx + vw - w), hold((p.y0 + p.y1 - h) / 2, vy, vy + vh - h), w, h].join(" "));
+    } else svg.setAttribute("viewBox", svg.whole.join(" "));
+    const u = px * w / vw;
+    svg.querySelectorAll(".rings").forEach((x) => x.remove());
+    const g = document.createElementNS(svg.namespaceURI, "g");
+    g.setAttribute("class", "rings"); g.setAttribute("aria-hidden", "true");
+    g.innerHTML = spots.map((q, j) => {
+      const b = TG.ring(q, RING_PAD * u, RING_MIN * u), rw = b.x1 - b.x0, rh = b.y1 - b.y0, on = j === i ? " on" : "";
+      const x = hold(b.x0, vx + 2 * u, vx + vw - rw - 2 * u), y = hold(b.y0, vy + 2 * u, vy + vh - rh - 2 * u);   // whole at the figure's edge too
+      const rect = (c) => `<rect class="${c}" x="${x}" y="${y}" width="${rw}" height="${rh}" rx="${4 * u}"/>`;
+      return rect("halo") + rect("ring" + on) + (spots.length > 1 && spots.length <= NUMBERED
+        ? `<text class="tag" style="font-size:${12 * u}px;stroke-width:${3 * u}px" x="${Math.max(vx, x + 3 * u)}" y="${Math.max(vy + 11 * u, y - 4 * u)}">${j + 1}</text>` : "");
+    }).join("");
+    svg.appendChild(g);
+    const c = bar.querySelector(".count"), whole = bar.querySelector("[data-step='0']");
+    c.textContent = i < 0 ? `${spots.length} place${spots.length === 1 ? "" : "s"}` : `${i + 1} of ${spots.length}`;
+    whole.disabled = i < 0;
+  };
+  bar.innerHTML = `<span class="words" role="status"><b>${what}</b> paints ${n} mark${n === 1 ? "" : "s"} of ${esc(short(s.value))}, boxed below.</span>
+    <span class="steps" role="group" aria-label="Places of colour ${pos}"><button class="btn arrow" type="button" data-step="-1" aria-label="Enlarge the previous place">‹</button>
+      <span class="count" aria-live="polite"></span>
+      <button class="btn arrow" type="button" data-step="1" aria-label="Enlarge the next place">›</button>
+      <button class="btn" type="button" data-step="0">Whole figure</button></span>`;
+  bar.querySelectorAll("[data-step]").forEach((b) => { b.onclick = () => {
+    const d = +b.dataset.step, i = exPlace[k] ?? -1, n_ = spots.length;
+    exPlace[k] = !d ? -1 : i < 0 ? (d > 0 ? 0 : n_ - 1) : (i + d + n_) % n_;
+    draw();
+  }; });
+  draw();
 }
 function redrawExamples(it) { it.p.roles.forEach((r, ri) => drawExample(it, ri)); }
 
@@ -1778,7 +2032,7 @@ function marks(it, ri) {             // the dots on commented colours, proposed 
     w.classList.toggle("edited", !!nx);
     w.style.setProperty("--n", nx || r.colors[i - 1]);
     w.setAttribute("aria-pressed", String(i === pos));
-    const label = `Colour ${i}, ${r.colors[i - 1]}${name ? ", " + name : ""}${nx ? ", proposed " + nx : ""}${c && c.comment.trim() ? ", has a comment" : ""}`;
+    const label = `Colour ${i}, ${r.colors[i - 1]}${name ? ", " + name : ""}${nx ? ", proposed " + nx : ""}${c && c.comment.trim() ? ", has a comment" : ""}${w.querySelector(".use").hidden ? "" : ", used in the figure shown"}`;
     w.setAttribute("aria-label", label); w.title = label;
   });
   count(TG.proposalCount(FB, key, r.role));

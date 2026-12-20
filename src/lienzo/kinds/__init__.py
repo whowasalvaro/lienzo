@@ -23,7 +23,7 @@ from lienzo.kinds.axes import (compress, decade_axis, hgrid, hide, log_axis, rul
 from lienzo.kinds.diagram import Arrow, Box, Group, diagram
 from lienzo.kinds.distribution import ridgeline, strip_median
 from lienzo.kinds.flow import Node, sankey
-from lienzo.kinds.marks import (add_legend, direct_labels, draft_mark, footnote, legend_handles,
+from lienzo.kinds.marks import (add_legend, direct_labels, draft_mark, footnote, label_on, legend_handles,
                                          panel_letter, panel_letter_outer, panel_title, spread, stamp_mark, synthetic_mark)
 from lienzo.kinds.legend import bottom_legend
 from lienzo.kinds.matrix import class_matrix, value_matrix

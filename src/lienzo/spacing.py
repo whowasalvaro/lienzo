@@ -33,15 +33,16 @@ def dpi() -> float:
     return 100.0 if d == "figure" else float(d)
 
 
-def ink(fig, hide=()) -> np.ndarray:
-    """Rows x columns of the whole figure at the PNG's dpi, True where a pixel is ink; artists in `hide` left out."""
+def ink(fig, hide=(), above_in: float = 0.0) -> np.ndarray:
+    """Rows x columns of the whole figure, and `above_in` inches over it, at the PNG's dpi, True where a pixel is ink;
+    artists in `hide` left out."""
     was = [(a, a.get_visible()) for a in hide]
     for a, _ in was:
         a.set_visible(False)
     try:
         buf = io.BytesIO()
         w, h = fig.get_size_inches()
-        fig.savefig(buf, format="png", dpi=dpi(), bbox_inches=Bbox([[0, 0], [w, h]]))
+        fig.savefig(buf, format="png", dpi=dpi(), bbox_inches=Bbox([[0, 0], [w, h + above_in]]))
     finally:
         for a, v in was:
             a.set_visible(v)
@@ -93,6 +94,8 @@ def fit_legend(fig) -> None:
 def ink_top_in(fig, hide=()) -> float | None:
     """Height of the figure's highest ink above its lower edge, in inches; None for an empty figure."""
     m = ink(fig, hide)
+    if m[0].any():        # it reaches the canvas's edge: a panel letter's chip may go on above it
+        m = ink(fig, hide, above_in=0.2)
     rows = np.flatnonzero(m.any(axis=1))
     return None if not len(rows) else (m.shape[0] - rows[0]) / dpi()
 

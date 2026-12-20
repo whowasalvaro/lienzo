@@ -60,15 +60,10 @@ def paint() -> dict:
     return dict(getattr(_review(), "PAINT", {}))
 
 
-def proposal_about() -> str | None:
-    """The page's text above a colour proposal (the pack's), or None."""
-    return getattr(_review(), "PROPOSAL_ABOUT", None)
-
-
 def custom_payload() -> dict:
     """Custom, the default combination: its checks (the engine's and the pack's own rules, e.g. a harmony rule)
     and every colour it changed, old -> new and why, for the page's Custom panel. the pack's own texts for that
-    panel (`PAGE` in its custom module: character, about, changes_note); without them the page says something
+    panel (`PAGE` in its custom module: character, eyebrow, changes_note); without them the page says something
     neutral."""
     mod, own, pr = pack.custom_module(), pack.custom_palette(), pack.optional("proposals")
     if own is None:
