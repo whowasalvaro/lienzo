@@ -89,9 +89,11 @@ class Check:
     level: str = REQUIRED
 
 
-def check_categorical(colors: list[str], *, pairs: str = "adjacent", surface: str = "#FFFFFF") -> list[Check]:
+def check_categorical(colors: list[str], *, pairs: str = "adjacent", surface: str = "#FFFFFF",
+                      neighbours: list[tuple[str, str]] | None = None) -> list[Check]:
     """The dataviz checks on a categorical palette in its drawing order. `pairs` = adjacent (stacks, ridges) or
-    all (maps, scatter). Adds a greyscale check (neighbours must differ in printed lightness)."""
+    all (maps, scatter). Adds a greyscale check (neighbours must differ in printed lightness); `neighbours` gives the
+    pairs that touch when they are not the palette's consecutive colours (a legend of ramps)."""
     n = len(colors)
     pl = list(combinations(range(n), 2)) if pairs == "all" else [(i, i + 1) for i in range(n - 1)]
     out = []
@@ -109,8 +111,7 @@ def check_categorical(colors: list[str], *, pairs: str = "adjacent", surface: st
     weak = [(c, round(contrast(c, surface), 2)) for c in colors if contrast(c, surface) < CONTRAST_MIN]
     out.append(Check("contrast vs surface", "relief" if weak else "pass",
                      f"below {CONTRAST_MIN}:1 (needs labels or gaps): {weak}" if weak else "ok"))
-    gl = min((abs(grey_lightness(colors[i]) - grey_lightness(colors[j])), colors[i], colors[j])
-             for i, j in [(i, i + 1) for i in range(n - 1)])
+    gl = min((abs(grey_lightness(a) - grey_lightness(b)), a, b) for a, b in neighbours or zip(colors, colors[1:]))
     out.append(Check("greyscale neighbours", "pass" if gl[0] >= GREY_MIN_DL else "fail",
                      f"closest {gl[1]}-{gl[2]} dL* {gl[0]:.2f}"))
     return out
@@ -245,6 +246,15 @@ def legend_keys(fig) -> list[tuple[str, str | None]]:
     return out
 
 
+def _neighbours(fig, keys: list[str]) -> list[tuple[str, str]]:
+    """The pairs of legend colours that stand side by side: each key and the next one, where a ramp key
+    (`kinds.legend.ramp`) starts at its lightest step and ends at its full one, so two ramps' full colours never meet."""
+    from matplotlib.colors import to_hex
+    first = {to_hex(h._lienzo_ramp[-1]): to_hex(h._lienzo_ramp[0]) for lg in fig.legends
+             for h in getattr(lg, "legend_handles", []) if hasattr(h, "_lienzo_ramp")}
+    return [(a, first.get(b, b)) for a, b in zip(keys, keys[1:])]
+
+
 def figure(fig, *, width_mm: float, max_height_mm: float, floor_pt: float, pad_in: float = 0.02,
            surface: str = "#FFFFFF") -> list[Check]:
     """The required checks of a built figure, and its warnings: minimum type size at print size (`print_size`);
@@ -256,7 +266,8 @@ def figure(fig, *, width_mm: float, max_height_mm: float, floor_pt: float, pad_i
                  + (f"; under it: {[(t, round(float(s), 2)) for t, s in pc.small[:5]]}" if pc.small else ""))]
     keys = legend_keys(fig)
     if len(keys) >= 2:
-        out += [c for c in check_categorical([k for k, _ in keys], pairs="all", surface=surface)
+        cols = [k for k, _ in keys]
+        out += [c for c in check_categorical(cols, pairs="all", surface=surface, neighbours=_neighbours(fig, cols))
                 if c.name != "contrast vs surface"]
     weak = [(k, round(float(contrast(k, surface)), 2)) for k, e in keys
             if contrast(k, surface) < CONTRAST_MIN and not (e and contrast(e, surface) >= CONTRAST_MIN)]

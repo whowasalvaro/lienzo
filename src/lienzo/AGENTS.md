@@ -36,6 +36,15 @@ folder with that file from the current one upwards.
 - **Labels on coloured cells.** `lienzo.kinds.label_on(text, fill)` picks the label's ink (white or the text colour)
   and records the fill, so the review page's live examples pick it again when a colour is changed (0.1.16). A colour a
   figure derives from a palette's needs its rule in the pack's `PAINT` (`derived`), or the page cannot redraw it.
+- **Split time axis.** Cut a series before drawing it on an axis the pack splits (`kinds.cut_at_split`; `break_gaps` does
+  it too), so no line or fill runs across the break; give fills a zorder under `signature.WASH_Z` (0.1.17).
+- **Legends.** `bottom_legend(..., flow=True)` lays rows out one by one, each key as wide as its own label: for ordered
+  classes that belong on one row, opened by a `legend.heading` that names the variable. `legend.ramp` is the key of an
+  ordered ramp (0.1.17).
+- **Maps.** `globe.no_data` draws the countries without a value, `globe.inner_points` gives one point inside each
+  country's largest part for a mark, `globe.frame(ax, lat=...)` cuts the globe for small maps (0.1.17).
+- **Data table.** What is too large to draw goes to a table beside the images: `lienzo.data_table(fig, name, frame)`
+  writes `<id>-<name>.csv` (0.1.17).
 - **Caption numbers.** A number a caption states comes from the figure: `lienzo.caption_numbers(fig, {key: text})`
   fills the caption's `{{key}}` and the sidecar's `numbers`. Never type such a number into the caption.
 - **Review categories.** The review page groups figures by the workspace's `review.categories` (each project its

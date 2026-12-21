@@ -164,7 +164,8 @@ def figure_numbers(fig) -> dict | None:
 def save(fig: plt.Figure, spec: Spec, fingerprints: dict[str, str], out_root: Path | None = None) -> list[Path]:
     """Save every format, the caption (<id>.md) and the sidecar (<id>.json). Returns the written paths. A figure hands
     the numbers its caption states to `lienzo.caption_numbers(fig, {key: formatted text})`; they fill the caption's
-    `{{key}}` placeholders and are kept in the sidecar's `numbers`. The PNG is rendered first and its margins checked:
+    `{{key}}` placeholders and are kept in the sidecar's `numbers`; a table it hands to `lienzo.data_table` is written
+    beside the images as `<id>-<name>.csv`. The PNG is rendered first and its margins checked:
     a figure with a blank band wider than MARGIN_MAX_MM on any side raises MarginError and writes nothing."""
     buf = io.BytesIO()
     box = save_box(fig)
@@ -193,6 +194,10 @@ def save(fig: plt.Figure, spec: Spec, fingerprints: dict[str, str], out_root: Pa
             p.write_bytes(png)
         else:
             fig.savefig(p, **box, metadata=STABLE_METADATA.get(fmt))
+        written.append(p)
+    for name, frame in getattr(fig, "_lienzo_tables", {}).items():
+        p = folder / f"{spec.id}-{name}.csv"
+        frame.write_csv(p)
         written.append(p)
     numbers = auto_numbers(spec, figure_numbers(fig), fig)
     fig._lienzo_numbers = numbers

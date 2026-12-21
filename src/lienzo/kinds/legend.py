@@ -55,6 +55,30 @@ def square(label: str, color: str, **kw) -> Patch:
     return Patch(facecolor=color, label=label, **kw)
 
 
+class _Ramp(HandlerPatch):
+    """A ramp's steps as adjoining squares, one key box each, lightest first, in one thin outline."""
+
+    def legend_artist(self, legend, orig, fontsize, handlebox):
+        w, h = handlebox.width, handlebox.height
+        x, y = -handlebox.xdescent, -handlebox.ydescent
+        steps = [Rectangle((x + k * w, y), w, h, facecolor=c, edgecolor="none", lw=0) for k, c in enumerate(orig._steps)]
+        handlebox.width = w * len(steps)                     # the key is as wide as its steps
+        for r in (*steps, Rectangle((x, y), w * len(steps), h, facecolor="none", edgecolor=orig.get_edgecolor(),
+                                    lw=orig.get_linewidth())):
+            r.set_snap(False)
+            r.set_transform(handlebox.get_transform())
+            handlebox.add_artist(r)
+        steps[-1]._lienzo_ramp = list(orig._steps)
+        return steps[-1]                                     # the key's colour, for the checks: the full step
+
+
+def ramp(label: str, colors: Sequence[str], *, edgecolor: str = "#BDBDBD", linewidth: float = 0.3) -> Patch:
+    """Key of an ordered ramp: its steps side by side before the label."""
+    h = Patch(facecolor=colors[-1], edgecolor=edgecolor, linewidth=linewidth, label=label)
+    h._steps = list(colors)
+    return h
+
+
 def line(label: str, color: str, *, lw: float = 1.0, ls="-", **kw) -> Line2D:
     """Key of a line: a short sample of it."""
     return Line2D([], [], color=color, lw=lw, ls=ls, label=label, **kw)
@@ -66,6 +90,13 @@ def mark(label: str, color: str, *, marker: str = "o", size: float = 3.2, face: 
     h = Line2D([], [], ls="none", marker=marker, markersize=size, markerfacecolor=face or color,
                markeredgecolor=color, markeredgewidth=edge_width, label=label, **kw)
     h._lienzo_mark = True
+    return h
+
+
+def heading(label: str) -> Patch:
+    """A legend row's heading (the variable its keys classify): text without a key, in a `flow` legend."""
+    h = Patch(facecolor="none", edgecolor="none", label=label)
+    h._lienzo_heading = True
     return h
 
 
@@ -89,6 +120,8 @@ def _draw(target, handles, ncol, kw):
     for h in handles:
         if getattr(h, "_lienzo_mark", False):
             hmap[h] = _Mark()
+        elif hasattr(h, "_steps"):
+            hmap[h] = _Ramp()
     if isinstance(target, plt.Figure):  # the figure's bottom legend, which places (spacing.fit_legend)
         leg = target.legend(handles=ordered, loc="outside lower center", ncol=ncol, handler_map=hmap, **kw)
         leg._lienzo_bottom = True
@@ -130,14 +163,56 @@ KW = dict(frameon=False, handlelength=KEY_EM, handleheight=KEY_EM, handletextpad
           borderaxespad=0.3, borderpad=0.0, labelspacing=0.35)  # no frame: no padding inside it either
 
 
+def _flow(target, groups: list[list], limit: float, style: dict):
+    """One bottom legend whose rows are laid out one by one: each section starts a new row, takes as few rows as fit
+    `limit` (display units), and its keys stand apart by their own widths, whatever the labels above or below."""
+    from matplotlib.offsetbox import HPacker, VPacker
+    fig = target if isinstance(target, plt.Figure) else target.figure
+    keys = [h for g in groups for h in g]
+    leg = _draw(target, keys, len(keys), dict(style))          # one column per key: the items in reading order
+    items = [col.get_children()[0] for col in leg._legend_handle_box.get_children()]
+    for h, it in zip(keys, items):
+        if getattr(h, "_lienzo_heading", False):
+            it.get_children()[0].set_visible(False)         # no key: the text starts where a key would
+            it._children = it.get_children()[1:]
+    r = fig.canvas.get_renderer()
+    pt = leg._fontsize                                      # in points, also when the size was given by name
+    sep = style["columnspacing"] * pt * r.points_to_pixels(1.0)
+    width = {id(h): it.get_bbox(r).width for h, it in zip(keys, items)}
+    of = dict(zip(map(id, keys), items))
+
+    def rows(g, k):                                          # g in k rows, as even as they can be in number of keys
+        n = math.ceil(len(g) / k)
+        return [g[i:i + n] for i in range(0, len(g), n)]
+
+    lines = []
+    for g in groups:
+        k = next((k for k in range(1, len(g) + 1) if all(
+            sum(width[id(h)] for h in row) + sep * (len(row) - 1) <= limit for row in rows(g, k))), len(g))
+        lines += rows(g, k)
+    box = VPacker(pad=0, sep=style["labelspacing"] * pt, align="center", children=[
+        HPacker(pad=0, sep=style["columnspacing"] * pt, align="baseline", children=[of[id(h)] for h in row])
+        for row in lines])
+    leg._legend_box._children = [c if c is not leg._legend_handle_box else box for c in leg._legend_box.get_children()]
+    leg._legend_handle_box = box
+    box.set_figure(fig)
+    return leg
+
+
 def bottom_legend(target, handles: Sequence, *, ncol: int | None = None, fontsize: float | None = None,
-                  width_frac: float = 0.98, **kw):
+                  width_frac: float = 0.98, flow: bool = False, **kw):
     """The one legend of a figure (target = Figure), or of one panel (target = Axes, placed just below it): a
     centred row of keys. With ncol None the keys go in as few rows as fit the width (the legend takes the
     least height possible, no column cap), balanced across rows, and
     read row by row. `handles` may be a list of sections (lists of keys): each section then starts a new row
-    and columns align across sections. Returns the legend."""
+    and columns align across sections. With `flow` columns are not aligned: each row's keys
+    are spaced by their own widths (`_flow`), for ordered classes that belong on one row and for rows that open with
+    a `heading`. Returns the legend."""
     style = {**KW, "fontsize": fontsize or plt.rcParams["legend.fontsize"], **kw}
+    if flow:
+        groups = [list(g) for g in handles] if isinstance(handles[0], (list, tuple)) else [list(handles)]
+        fig = target if isinstance(target, plt.Figure) else target.figure
+        return _flow(target, groups, fig.bbox.width * width_frac, style)
     if handles and isinstance(handles[0], (list, tuple)):
         groups = [list(g) for g in handles]
         fig = target if isinstance(target, plt.Figure) else target.figure

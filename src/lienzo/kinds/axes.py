@@ -28,7 +28,7 @@ def log_axis(ax: plt.Axes, lo: float, hi: float, candidates: Sequence[float], ax
     d = (l1 - l0) * pad
     lim = (10 ** (l0 - d), 10 ** (l1 + d))
     ticks = [t for t in candidates if lim[0] <= t <= lim[1]]
-    fmt = plt.FuncFormatter(lambda v, _: f"{v:g}")
+    fmt = plt.FuncFormatter(lambda v, _: tick_text(v))
     if axis == "y":
         ax.set_yscale("log")
         ax.set_ylim(*lim)
@@ -44,6 +44,12 @@ def log_axis(ax: plt.Axes, lo: float, hi: float, candidates: Sequence[float], ax
     return ticks
 
 
+def tick_text(v: float, spec: str = "g", suffix: str = "") -> str:
+    """A number as a tick label writes it: the format `spec`, the typographic minus (U+2212) that matplotlib's own
+    ticks use, and an optional suffix. One minus sign in every figure."""
+    return f"{v:{spec}}".replace("-", "\u2212") + suffix
+
+
 def hide(ax: plt.Axes, *sides: str) -> None:
     """Hide spines (and their ticks) on the given sides: left, right, top, bottom."""
     for s in sides:
@@ -52,6 +58,25 @@ def hide(ax: plt.Axes, *sides: str) -> None:
             ax.tick_params(axis="y", which="both", **{s: False, f"label{s}": False})
         else:
             ax.tick_params(axis="x", which="both", **{s: False, f"label{s}": False})
+
+
+def equal_columns(fig: plt.Figure, axes, pad_pt: float = 5.0) -> None:
+    """Give a grid of panels (rows x columns of axes) equal columns with equal gaps between them, each gap as wide as
+    the widest y labels of any column but the first: a constrained layout gives each column the gap its own labels
+    need. Call it last; it lays the figure out and fixes the positions."""
+    axes = np.asarray(axes, dtype=object)
+    fig.get_layout_engine().execute(fig)
+    r = fig.canvas.get_renderer()
+    left = [max(ax.get_window_extent(r).x0 - ax.get_tightbbox(r).x0 for ax in col) for col in axes.T[1:]]
+    pos = [[ax.get_position() for ax in row] for row in axes]
+    x0, x1 = min(p[0].x0 for p in pos), max(p[-1].x1 for p in pos)
+    gap = (max(left) + pad_pt * fig.dpi / 72) / fig.bbox.width
+    n = axes.shape[1]
+    w = (x1 - x0 - gap * (n - 1)) / n
+    fig.set_layout_engine("none")
+    for row, ps in zip(axes, pos):
+        for k, (ax, p) in enumerate(zip(row, ps)):
+            ax.set_position([x0 + k * (w + gap), p.y0, w, p.height])
 
 
 def hgrid(ax: plt.Axes, color: str = "#E8E8E8", lw: float = 0.35) -> None:
@@ -141,6 +166,19 @@ def split(x, y0: int | None = None, y1: int | None = None, *, ax: plt.Axes, comp
     return np.where(x <= BREAK, x, BREAK + g + (x - BREAK) * k)
 
 
+def cut_at_split(x, *ys) -> tuple:
+    """Plain years `x` and the series on them (last axis = years) with a NaN between the last year before the split
+    and the first one after it, so no line or fill is drawn across the break: the first segment ends at its last
+    year, the second starts at its first. Unchanged without a split or when `x` does not cross it. Call it before
+    `split` / `compress`."""
+    x = np.asarray(x, dtype=float)
+    ys = [np.asarray(y, dtype=float) for y in ys]
+    k = 0 if BREAK is None else int(np.searchsorted(x, BREAK))
+    if 0 < k < len(x) and np.isfinite(x[k - 1:k + 1]).all():
+        x, ys = np.insert(x, k, np.nan), [np.insert(y, k, np.nan, axis=-1) for y in ys]
+    return (x, *ys)
+
+
 def compress(x, y0: int | None = None, y1: int | None = None, share: float = 0.15, *, ax: plt.Axes):
     """X on the compressed, split time axis of `ax` (years before the split unchanged; the later ones past the
     break, scaled)."""
@@ -164,10 +202,11 @@ def _unsplit(u, y0, y1, compressed, share, ax):
 
 def time_axis(ax: plt.Axes, y0: int | None = None, y1: int | None = None, *, compressed: bool = False,
               rule: bool = True, labels: bool = True, share: float = 0.15, step: int = 25,
-              mapped: bool | None = None) -> None:
+              mapped: bool | None = None, first: bool = False) -> None:
     """A time axis on `ax`, over y0..y1 (default: the pack's span, else the data's). `mapped`: the data are already
     drawn at split /compress coordinates (the default when compressed); otherwise they are in plain years and the
-    axis gets a split scale. `rule`: mark the later segment (wash, band or rule) when the axis is split."""
+    axis gets a split scale. `rule`: mark the later segment (wash, band or rule) when the axis is split. `first`: a tick
+    at the span's first year too, for an axis that starts well before its first round year."""
     if (y0 is None or y1 is None) and SPAN is None:
         lo, hi = ax.dataLim.intervalx
         y0 = int(np.floor(lo + 0.5)) if y0 is None else y0
@@ -185,6 +224,8 @@ def time_axis(ax: plt.Axes, y0: int | None = None, y1: int | None = None, *, com
             ticks.append(y1)
         elif y1 not in ticks and y1 > ticks[-1]:
             ticks[-1] = y1  # the last year at the end, in place of a round year too close to it
+    if first and ticks[0] != y0:
+        ticks.insert(0, y0)
     if crosses and mapped:
         ax.set_xlim(y0 - 0.5, float(split(y1 + 0.5, y0, y1, ax=ax, compressed=compressed, share=share)))
         ax.set_xticks([float(split(t, y0, y1, ax=ax, compressed=compressed, share=share)) for t in ticks],
@@ -250,6 +291,17 @@ def split_break(ax: plt.Axes, a: float, b: float) -> None:
     ms = min(SLASH_PT, SLASH_SHARE * gap_mm(ax) / 25.4 * 72)  # the «/ /» in proportion to the break
     ax.plot([a, b], [0, 0], transform=tr, marker=[(-1, -1.6), (1, 1.6)], markersize=ms, ls="none", mec=style.MUTED,
             mew=0.6, clip_on=False, zorder=6.5)
+
+
+def break_mark(ax: plt.Axes, x: float) -> None:
+    """A «//» on the bottom axis line at `x` (data units) where the scale changes: both sides go on, nothing is blank."""
+    from matplotlib.transforms import ScaledTranslation
+
+    from lienzo import style
+    for dx in (-1.0, 1.0):
+        tr = ax.get_xaxis_transform() + ScaledTranslation(dx / 72, 0, ax.figure.dpi_scale_trans)
+        ax.plot([x], [0], transform=tr, marker=[(-0.8, -1.6), (0.8, 1.6)], markersize=SLASH_PT, ls="none",
+                mec=style.MUTED, mew=0.6, clip_on=False, zorder=6.5)
 
 
 def rule_at_split(ax: plt.Axes) -> None:

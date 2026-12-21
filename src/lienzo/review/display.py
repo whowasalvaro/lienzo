@@ -4,9 +4,11 @@ made only of shapes a browser can recolour one by one. The engine's own files ar
 from __future__ import annotations
 
 import base64
+import html
 import io
 import math
 import re
+from functools import lru_cache
 
 import numpy as np
 from PIL import Image
@@ -55,6 +57,33 @@ def vectorise(svg: str, cut_as: str | None = None) -> str:
     (the same figure in other colours), so the two compare rectangle by rectangle."""
     cuts = iter(_IMAGE.findall(cut_as or svg))
     return _IMAGE.sub(lambda m: _cells(m.group(0), next(cuts)), svg)
+
+
+_TEXT = re.compile(r'<text style="([^"]*)"([^>]*)>([^<]*)</text>')
+_FONT = re.compile(r"font-size: ([\d.]+)px; font-family: ([^;]*)")
+
+
+@lru_cache(maxsize=None)
+def text_width(text: str, families: str, size: float, italic: bool = False) -> float:
+    """Width of `text` in points, in the first of `families` (a CSS list) installed where the figure was built."""
+    from matplotlib.font_manager import FontProperties
+    from matplotlib.textpath import text_to_path
+    names = [f.strip().strip("'\"") for f in families.split(",")]
+    prop = FontProperties(family=names, size=size, style="italic" if italic else "normal")
+    return float(text_to_path.get_text_width_height_descent(text, prop, False)[0])
+
+
+def fit_text(svg: str) -> str:
+    """`svg` with every text held to the width it has in the engine's build (`textLength`). The SVG names its fonts; a
+    browser without them draws another, often wider, and the labels at the figure's edges were cut there."""
+    def held(m):
+        style, rest, content = m.groups()
+        text, font = html.unescape(content), _FONT.search(style)
+        if len(text) < 2 or not font:
+            return m.group(0)
+        w = text_width(text, font.group(2), float(font.group(1)), "font-style: italic" in style)
+        return (f'<text textLength="{w:.2f}" lengthAdjust="spacingAndGlyphs" style="{style}"{rest}>{content}</text>')
+    return _TEXT.sub(held, svg)
 
 
 def compact(svg: str, step: float = 0.01) -> str:

@@ -24,7 +24,7 @@ def ridgeline(ax: plt.Axes, x: np.ndarray, rows: Sequence[Sequence[tuple]], *, h
             v = np.asarray(values, dtype=float)
             h = height * v / top if top else v * 0
             ax.fill_between(x, base, base + h, color=color, alpha=alpha, lw=0, step="mid" if step else None,
-                            zorder=2)
+                            zorder=1.5)
     return bases
 
 

@@ -11,7 +11,7 @@ from pathlib import Path
 
 import yaml
 
-__version__ = "0.1.16"
+__version__ = "0.1.17"
 CORE = Path(__file__).resolve().parent
 
 
@@ -33,6 +33,12 @@ def setting(key: str, default=None):
         return default
     value = (yaml.safe_load(WORKSPACE_FILE.read_text(encoding="utf-8")) or {}).get(key)
     return default if value is None else value
+
+
+def data_table(fig, name: str, frame) -> None:
+    """Hand the core a table (a polars data frame) too large to draw, behind what the figure shows: the build writes it
+    beside the images as `<figure id>-<name>.csv`, with its hash in the sidecar."""
+    fig._lienzo_tables = {**(getattr(fig, "_lienzo_tables", None) or {}), name: frame}
 
 
 def caption_numbers(fig, numbers: dict) -> None:

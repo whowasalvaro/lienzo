@@ -46,6 +46,8 @@ OFFSET_PT = 0.0               # gap between a range frame and its plot (2.5 pt: 
 HALO_PT = 1.6                 # width of the white halo under a text that crosses ink
 GRATICULE = "#E6E6E6"         # graticule lines, lighter than any data or border
 DISPUTED_LS = (0, (1.2, 1.2))  # dotted outline of a disputed area
+DISPUTED_PT, DISPUTED_MM = 0.45, 175.0   # its weight on a full-width map...
+DISPUTED_MIN_PT = 0.2                    # ... and the least that still prints
 
 
 def on() -> bool:
@@ -150,10 +152,13 @@ def graticule(ax: plt.Axes, crs, step: int = 30, n: int = 361) -> None:
     gpd.GeoSeries(lines, crs=4326).to_crs(crs).plot(ax=ax, color=GRATICULE, lw=0.3, zorder=0.5)
 
 
-def disputed(ax: plt.Axes, areas) -> None:
+def disputed(ax: plt.Axes, areas, width_mm: float | None = None) -> None:
     """Disputed and breakaway areas (Natural Earth) as a dotted outline over the countries' fills; the
-    fill stays the administering country's, so no value moves."""
-    areas.boundary.plot(ax=ax, color=style.TEXT, lw=0.45, ls=DISPUTED_LS, zorder=4)
+    fill stays the administering country's, so no value moves. Dots and gaps scale with the map's width (a dash is
+    counted in line widths): DISPUTED_PT on a map DISPUTED_MM wide, in proportion on a smaller one, never under
+    DISPUTED_MIN_PT."""
+    lw = DISPUTED_PT if width_mm is None else min(DISPUTED_PT, max(DISPUTED_MIN_PT, DISPUTED_PT * width_mm / DISPUTED_MM))
+    areas.boundary.plot(ax=ax, color=style.TEXT, lw=lw, ls=DISPUTED_LS, zorder=4)
 
 
 def specimen(ax: plt.Axes, row: dict, title: str, *, width_mm: float, height_mm: float, pt: float) -> None:
@@ -193,6 +198,7 @@ MEMBER_FILL = "#E2E8EE"       # the members' light fill, a cool step of the amou
 ENVELOPE = "#C7D1DB"          # range of the sibling series
 WASH = "#CFCFCF"              # wash over the later years of a split axis (neutral), above fills, below lines
 WASH_ALPHA = 0.45
+WASH_Z = 1.9                  # its place in the stack: fills below (at most 1.5), lines and dots above (2 or more)
 BAR_PT = 2.6                  # the bar under the later years on the time axis
 RULE_MM_ABOVE = 0.9           # from the rule's centre to the figure's top edge (cut away by the saved box)
 RULE_PT = 1.4                 # the top rule's weight
@@ -235,9 +241,10 @@ def seam_bar(ax: plt.Axes, x0: float, x1: float) -> None:
 
 
 def seam_wash(ax: plt.Axes, x0: float, x1: float) -> None:
-    """A cool wash over the later years of a split axis (the axes' scaled x), above fills and context, below the
-    data lines."""
-    _span(ax, x0, x1, color=WASH, alpha=WASH_ALPHA, zorder=3)
+    """A cool wash over the later years of a split axis (the axes' scaled x): above every fill (zorder under
+    WASH_Z), below every line and dot (matplotlib's lines start at 2), so a data line keeps one colour on both sides
+    of the break."""
+    _span(ax, x0, x1, color=WASH, alpha=WASH_ALPHA, zorder=WASH_Z)
 
 
 def seam_bar_key(label: str | None = None):
@@ -249,8 +256,8 @@ def seam_bar_key(label: str | None = None):
 
 def envelope(ax: plt.Axes, x, series: list) -> None:
     """The range (lowest to highest) of the sibling series of a small multiple, as one light band."""
-    lo, hi = np.nanmin(np.vstack(series), axis=0), np.nanmax(np.vstack(series), axis=0)
-    ax.fill_between(x, lo, hi, color=ENVELOPE, alpha=0.5, lw=0, zorder=2)
+    lo, hi = np.fmin.reduce(np.vstack(series)), np.fmax.reduce(np.vstack(series))    # NaN where every series is
+    ax.fill_between(x, lo, hi, color=ENVELOPE, alpha=0.5, lw=0, zorder=1.5)
 
 
 class Chip(Annotation):
@@ -300,9 +307,13 @@ CHIP_SHAPES = {"square": "square,pad=0.22", "circle": "circle,pad=0.18"}   # the
 
 
 def retype(fig) -> None:
-    """Every text of the drawn figure in the family's face for its role (monospace texts kept)."""
+    """Every text of the drawn figure in the family's face for its role (monospace texts kept). The labels of one
+    legend take one face: where a dense label is condensed, so are the ones with digits only."""
     import matplotlib.text as mtext
     from matplotlib.font_manager import weight_dict
+    legends = [*fig.legends, *(lg for ax in fig.axes if (lg := ax.get_legend()) is not None)]
+    worded = {id(t) for lg in legends if any(c.isalpha() for t in lg.get_texts() for c in t.get_text())
+              for t in lg.get_texts()}
     for t in fig.findobj(mtext.Text):
         fam = t.get_fontfamily()
         if not t.get_text() or any("Mono" in f or f in ("Consolas", "Courier New", "monospace") for f in fam):
@@ -315,7 +326,7 @@ def retype(fig) -> None:
             role = "demi"
         elif t.get_fontstyle() != "normal":  # notes and callouts keep the Book italic
             role = "book"
-        elif t.get_fontsize() <= 6.0 and any(c.isalpha() for c in t.get_text()):
+        elif t.get_fontsize() <= 6.0 and (id(t) in worded or any(c.isalpha() for c in t.get_text())):
             role = "cond"
         else:
             role = "book"

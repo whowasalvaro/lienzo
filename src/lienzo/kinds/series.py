@@ -13,10 +13,15 @@ from lienzo import pack, style
 
 
 def break_gaps(x: np.ndarray, y: np.ndarray, max_step: float = 1) -> tuple[np.ndarray, np.ndarray]:
-    """Insert NaN wherever consecutive x differ by more than max_step, so a line never bridges a gap."""
+    """Insert NaN wherever consecutive x differ by more than max_step, and at the pack's split year, so a line never
+    bridges a gap nor the break of a split time axis."""
+    from lienzo.kinds.axes import BREAK
     order = np.argsort(x)
     x, y = np.asarray(x, dtype=float)[order], np.asarray(y, dtype=float)[order]
-    cut = np.where(np.diff(x) > max_step)[0] + 1
+    gap = np.diff(x) > max_step
+    if BREAK is not None:
+        gap |= (x[:-1] < BREAK) & (x[1:] > BREAK)
+    cut = np.where(gap)[0] + 1
     return np.insert(x, cut, np.nan), np.insert(y, cut, np.nan)
 
 
@@ -58,12 +63,14 @@ def aggregate_series(ax: plt.Axes, x, y, *, line: bool = True) -> None:
         ax.plot(x, y, color=cs.DATA_INK, lw=cs.LW["data"], zorder=4)
 
 
-def member_series(ax: plt.Axes, x, y, aggregate=None) -> None:
+def member_series(ax: plt.Axes, x, y, aggregate=None, *, fill: bool = True) -> None:
     """A member of an aggregate (e.g. one crop group): the light fill (COVERAGE_FILL) under a data-ink line, with
-    the aggregate repeated as a dashed reference in AGGREGATE_REF when given."""
+    the aggregate repeated as a dashed reference in AGGREGATE_REF when given. `fill=False`: the line alone, over a band
+    (the siblings' range) the fill would merge with."""
     from lienzo.kinds import signature
     cs = pack.base_profile()  # the pack's base profile
-    ax.fill_between(x, 0, y, color=signature.coverage_fill(), lw=0, zorder=1)
+    if fill:
+        ax.fill_between(x, 0, y, color=signature.coverage_fill(), lw=0, zorder=1)
     if aggregate is not None:
         ax.plot(x, aggregate, color=cs.AGGREGATE_REF, lw=cs.LW["data"], ls=cs.AGGREGATE_REF_LS, zorder=3)
     ax.plot(x, y, color=cs.DATA_INK, lw=cs.LW["data"], zorder=4)
