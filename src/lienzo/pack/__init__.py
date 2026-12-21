@@ -82,6 +82,21 @@ def custom_module():
     return optional("custom")
 
 
+def check_floors() -> dict:
+    """The pack's floors under which a built figure's colour checks fail (`check_floors` in pack.yaml, 0.1.18), in
+    place of the core's own: {normal, cvd, greyscale, surface} (`style.checks.FLOOR_KEYS`), each a number; {} when
+    the pack sets none. An unknown key or a value that is not a non-negative number stops the build."""
+    from lienzo.style.checks import FLOOR_KEYS
+    floors = META.get("check_floors") or {}
+    if not isinstance(floors, dict):
+        raise ValueError(f"pack.yaml: check_floors must be a mapping of {FLOOR_KEYS}, not {floors!r}")
+    bad = [k for k, v in floors.items() if k not in FLOOR_KEYS or isinstance(v, bool)
+           or not isinstance(v, (int, float)) or v < 0]
+    if bad:
+        raise ValueError(f"pack.yaml: check_floors: {bad} (allowed: {FLOOR_KEYS}, each a number >= 0)")
+    return {k: float(v) for k, v in floors.items()}
+
+
 def check_exceptions(figure_id: str) -> list[dict]:
     """The failures of required checks the pack excuses for one figure (`check_exceptions` in pack.yaml: {figure id:
     [{check, value: {variant: failing detail}, why}]}); a variant is named as in `reference_images.yaml`

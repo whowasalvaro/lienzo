@@ -58,7 +58,7 @@ def build(spec: registry.Spec, out_root: Path | None = None, cache: dict | None 
     box = getattr(prof, "PRINT", None) or checks.PRINT_DEFAULT
     width = (prof.WIDTH_MM if prof is not None else style.WIDTH_MM)[spec.width]
     results = checks.figure(fig, width_mm=width, max_height_mm=box["max_height_mm"], floor_pt=box["floor_pt"],
-                            pad_in=export.PAD_IN)
+                            pad_in=export.PAD_IN, floors=pack.check_floors())
     variant = style.variant_name(spec.style)
     failed = checks.failures(results, lambda c: pack.excused(spec.id, variant, c.name, c.detail))
     fig._lienzo_checks = [{"check": c.name, "state": c.state, "level": c.level, "detail": c.detail} for c in results]

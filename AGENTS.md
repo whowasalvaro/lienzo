@@ -33,6 +33,11 @@ folder with that file from the current one upwards.
   while it is no worse than the recorded one (0.1.11), whichever pair or key gives it; a worse value stops the
   figure. A better one builds and prints «exception can be tightened»; tightening the record is a separate step,
   never automatic.
+- **Floors.** A pack may set `check_floors` in its `pack.yaml` (0.1.18): `normal` and `cvd` (dE of a pair of legend
+  keys), `greyscale` (dL* of two neighbouring keys), `surface` (dE from the surface of a key under 3:1 with no
+  outline). Under such a floor the check fails; between it and the core's target it passes as `floor`, its detail in
+  the sidecar. It is the owner's choice, for keys a reader can hardly tell apart; an unknown key stops the build.
+  An open mark's ring (`legend.mark(..., face=...)`) counts as its key's outline (0.1.18).
 - **Labels on coloured cells.** `lienzo.kinds.label_on(text, fill)` picks the label's ink (white or the text colour)
   and records the fill, so the review page's live examples pick it again when a colour is changed (0.1.16). A colour a
   figure derives from a palette's needs its rule in the pack's `PAINT` (`derived`), or the page cannot redraw it.

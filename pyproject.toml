@@ -1,6 +1,6 @@
 [project]
 name = "lienzo"
-version = "0.1.17"
+version = "0.1.18"
 description = "lienzo: Layered, Iterative ENgine, from Zero to Output. Charts, maps, scientific figures, diagrams and illustrations, with review rounds."
 readme = "README.md"
 requires-python = ">=3.12"

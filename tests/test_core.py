@@ -627,3 +627,61 @@ def test_the_worst_value_of_each_required_check():
     assert pack.worst_value("minimum type size", "min 5.80 pt at print size (floor 6.0); under it: [('a', 5.8)]") == 5.8
     assert pack.worst_value("contrast vs surface", "keys below 3.0:1 with no outline: [('#aaaaaa', 2.3), ('#ffffff', 1.0)]") == 1.0
     assert pack.worst_value("some other check", "dE 3") is None
+
+
+# --- 0.1.18: a pack's floors (check_floors) ----------------------------------------------------------------------------
+
+def test_a_pack_floor_fails_only_pairs_hard_to_tell_apart():
+    near = ["#d62728", "#d7302a"]                                            # dE about 1: hardly told apart
+    apart = ["#d62728", "#e04a3c"]                                           # under the core's 15, above 3
+    floors = {"normal": 3.0, "cvd": 2.0, "greyscale": 0.02}
+    state = lambda cols, fl, name: next(c.state for c in checks.check_categorical(cols, pairs="all", floors=fl)
+                                        if c.name.startswith(name))
+    assert state(apart, None, "normal vision") == "fail"                     # no pack floor: the core's own
+    assert state(apart, floors, "normal vision") == "floor"                  # passes, under the core's target
+    assert state(near, floors, "normal vision") == "fail"
+    assert state(near, floors, "greyscale") == "fail" and state(near, None, "greyscale") == "fail"
+    assert state(["#000000", "#ffffff"], floors, "normal vision") == "pass"
+
+
+def test_with_a_surface_floor_only_a_key_hard_to_tell_from_the_surface_fails():
+    import matplotlib.pyplot as plt
+    from matplotlib.patches import Patch
+    fig, ax = plt.subplots()
+    ax.legend(handles=[Patch(color="#eea181", label="pale"), Patch(color="#ffffff", label="white"),
+                       Patch(color="#1f4e79", label="dark")])
+    run = lambda fl: next(c for c in checks.figure(fig, width_mm=175, max_height_mm=230, floor_pt=6, floors=fl)
+                          if c.name == "contrast vs surface")
+    core = run(None)
+    assert core.state == "fail" and "#eea181" in core.detail and "#ffffff" in core.detail
+    floored = run({"surface": 2.0})
+    assert floored.state == "fail" and "#eea181" not in floored.detail and "('#ffffff', 1.0)" in floored.detail
+    assert pack.worst_value("contrast vs surface", floored.detail) == 1.0     # an exception reads it as before
+    fig.legends.clear(); ax.get_legend().remove()
+    ax.legend(handles=[Patch(color="#eea181", label="pale"), Patch(color="#1f4e79", label="dark")])
+    told = run({"surface": 2.0})
+    assert told.state == "floor" and "told from the surface by colour" in told.detail
+    plt.close(fig)
+
+
+def test_an_open_mark_is_outlined_by_its_ring():
+    import matplotlib.pyplot as plt
+    from lienzo.kinds import legend
+    fig, ax = plt.subplots()
+    ax.legend(handles=[legend.mark("open", "#333333", face="white"), legend.mark("dot", "#1f4e79")])
+    assert checks.legend_keys(fig) == [("#ffffff", "#333333"), ("#1f4e79", None)]
+    res = checks.figure(fig, width_mm=175, max_height_mm=230, floor_pt=6)
+    assert next(c.state for c in res if c.name == "contrast vs surface") == "pass"
+    plt.close(fig)
+
+
+@pytest.mark.parametrize("floors,ok", [({}, True), ({"normal": 3, "cvd": 2.0, "greyscale": 0.02, "surface": 2}, True),
+                                       ({"normals": 3}, False), ({"cvd": -1}, False), ({"cvd": "2"}, False),
+                                       ({"cvd": True}, False), ([1], False)])
+def test_the_pack_floors_are_read_and_checked(monkeypatch, floors, ok):
+    monkeypatch.setitem(pack.META, "check_floors", floors)
+    if ok:
+        assert pack.check_floors() == {k: float(v) for k, v in floors.items()}
+    else:
+        with pytest.raises(ValueError, match="check_floors"):
+            pack.check_floors()

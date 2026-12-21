@@ -9,6 +9,10 @@ colour-vision-deficiency and normal-vision separations; greyscale neighbours for
 (below 3:1 a colour must be drawn with labels or gaps: `relief`), minimum type size at print size (`print_size`) and
 data integrity (pinned inputs, flow and ledger sums: `inputs`, `kinds.flow`, `kinds.ledger`). The lightness band and
 the chroma floor are conventions, warnings only: they never fail a palette (state `warn`).
+
+A pack may lower where a built figure's colour checks fail (`check_floors` in pack.yaml, 0.1.18): then a legend key or
+pair fails only when a reader can hardly tell it apart, and a value between that floor and the core's target passes
+with state `floor`, its detail kept in the sidecar.
 """
 
 from __future__ import annotations
@@ -25,6 +29,17 @@ CVD_TARGET, CVD_FLOOR = 8.0, 6.0
 NORMAL_FLOOR = 15.0
 CONTRAST_MIN = 3.0
 GREY_MIN_DL = 0.06         # min greyscale L* difference (0-1) between neighbours, for print
+
+# The floors a pack may set (`check_floors`), each in its check's unit: `normal` and `cvd`, the dE of a pair of keys
+# (normal vision, simulated deficiency); `greyscale`, the dL* of two neighbouring keys; `surface`, the dE of a key
+# under 3:1 with no outline against the surface. A floor absent keeps the core's own (CVD_FLOOR, NORMAL_FLOOR,
+# GREY_MIN_DL; a key under CONTRAST_MIN with no outline fails).
+FLOOR_KEYS = ("normal", "cvd", "greyscale", "surface")
+
+
+def _state(value: float, target: float, floor: float | None) -> str:
+    """pass at or above the target; `floor` between a pack's floor and the target; fail under it."""
+    return "pass" if value >= target else "floor" if floor is not None and value >= floor else "fail"
 
 _MACHADO = {
     "protan": np.array([[0.152286, 1.052583, -0.204868], [0.114503, 0.786281, 0.099216],
@@ -90,10 +105,12 @@ class Check:
 
 
 def check_categorical(colors: list[str], *, pairs: str = "adjacent", surface: str = "#FFFFFF",
-                      neighbours: list[tuple[str, str]] | None = None) -> list[Check]:
+                      neighbours: list[tuple[str, str]] | None = None, floors: dict | None = None) -> list[Check]:
     """The dataviz checks on a categorical palette in its drawing order. `pairs` = adjacent (stacks, ridges) or
     all (maps, scatter). Adds a greyscale check (neighbours must differ in printed lightness); `neighbours` gives the
-    pairs that touch when they are not the palette's consecutive colours (a legend of ramps)."""
+    pairs that touch when they are not the palette's consecutive colours (a legend of ramps). `floors`: a pack's
+    `check_floors` (FLOOR_KEYS), where the colour checks fail instead of the core's own."""
+    floors = floors or {}
     n = len(colors)
     pl = list(combinations(range(n), 2)) if pairs == "all" else [(i, i + 1) for i in range(n - 1)]
     out = []
@@ -103,16 +120,16 @@ def check_categorical(colors: list[str], *, pairs: str = "adjacent", surface: st
     out.append(Check("chroma floor", "warn" if low else "pass", f"below {CHROMA_FLOOR}: {low}" if low else "ok",
                      WARNING))
     cvd = min((delta_e(colors[i], colors[j], k), k, colors[i], colors[j]) for i, j in pl for k in ("protan", "deutan"))
-    state = "pass" if cvd[0] >= CVD_TARGET else "floor" if cvd[0] >= CVD_FLOOR else "fail"
+    state = _state(cvd[0], CVD_TARGET, floors.get("cvd", CVD_FLOOR))
     out.append(Check(f"CVD separation ({pairs})", state, f"worst {cvd[2]}-{cvd[3]} dE {cvd[0]:.1f} ({cvd[1]})"))
     nv = min((delta_e(colors[i], colors[j]), colors[i], colors[j]) for i, j in pl)
-    out.append(Check(f"normal vision ({pairs})", "pass" if nv[0] >= NORMAL_FLOOR else "fail",
+    out.append(Check(f"normal vision ({pairs})", _state(nv[0], NORMAL_FLOOR, floors.get("normal")),
                      f"worst {nv[1]}-{nv[2]} dE {nv[0]:.1f}"))
     weak = [(c, round(contrast(c, surface), 2)) for c in colors if contrast(c, surface) < CONTRAST_MIN]
     out.append(Check("contrast vs surface", "relief" if weak else "pass",
                      f"below {CONTRAST_MIN}:1 (needs labels or gaps): {weak}" if weak else "ok"))
     gl = min((abs(grey_lightness(a) - grey_lightness(b)), a, b) for a, b in neighbours or zip(colors, colors[1:]))
-    out.append(Check("greyscale neighbours", "pass" if gl[0] >= GREY_MIN_DL else "fail",
+    out.append(Check("greyscale neighbours", _state(gl[0], GREY_MIN_DL, floors.get("greyscale")),
                      f"closest {gl[1]}-{gl[2]} dL* {gl[0]:.2f}"))
     return out
 
@@ -234,6 +251,9 @@ def legend_keys(fig) -> list[tuple[str, str | None]]:
                 if isinstance(c, str) and c.lower() == "none":
                     c = h.get_markeredgecolor()
                 face = to_hex(to_rgba(c))
+                if h.get_linestyle() in ("None", "none", "") and h.get_markeredgewidth() > 0:  # an open mark's ring
+                    ec = to_rgba(h.get_markeredgecolor())                                    # is its outline (0.1.18)
+                    edge = to_hex(ec) if ec[3] > 0 and to_hex(ec) != face else None
             elif isinstance(h, Collection):           # scatter keys (PathCollection) and other collections
                 fc, ec, lw = h.get_facecolor(), h.get_edgecolor(), h.get_linewidth()
                 face = to_hex(fc[0]) if len(fc) and fc[0][3] > 0 else None
@@ -256,10 +276,13 @@ def _neighbours(fig, keys: list[str]) -> list[tuple[str, str]]:
 
 
 def figure(fig, *, width_mm: float, max_height_mm: float, floor_pt: float, pad_in: float = 0.02,
-           surface: str = "#FFFFFF") -> list[Check]:
+           surface: str = "#FFFFFF", floors: dict | None = None) -> list[Check]:
     """The required checks of a built figure, and its warnings: minimum type size at print size (`print_size`);
     colour vision and greyscale neighbours of its legend keys (`check_categorical`, every pair); contrast of each
-    key against the surface (below CONTRAST_MIN:1 a key passes only with an outline that reaches it)."""
+    key against the surface (below CONTRAST_MIN:1 a key passes only with an outline that reaches it). With a pack's
+    `floors` (FLOOR_KEYS) the colour checks fail only under them; a key under CONTRAST_MIN:1 with no outline then
+    fails only when its dE from the surface is under `surface`, and is told from it by its colour otherwise."""
+    floors = floors or {}
     pc = print_size(fig, width_mm, max_height_mm, floor_pt, pad_in=pad_in)
     out = [Check("minimum type size", "pass" if pc.ok else "fail",
                  f"min {pc.min_pt:.2f} pt at print size (floor {floor_pt})"
@@ -267,12 +290,20 @@ def figure(fig, *, width_mm: float, max_height_mm: float, floor_pt: float, pad_i
     keys = legend_keys(fig)
     if len(keys) >= 2:
         cols = [k for k, _ in keys]
-        out += [c for c in check_categorical(cols, pairs="all", surface=surface, neighbours=_neighbours(fig, cols))
+        out += [c for c in check_categorical(cols, pairs="all", surface=surface, neighbours=_neighbours(fig, cols),
+                                             floors=floors)
                 if c.name != "contrast vs surface"]
     weak = [(k, round(float(contrast(k, surface)), 2)) for k, e in keys
             if contrast(k, surface) < CONTRAST_MIN and not (e and contrast(e, surface) >= CONTRAST_MIN)]
-    out.append(Check("contrast vs surface", "fail" if weak else "pass",
-                     f"keys below {CONTRAST_MIN}:1 with no outline: {weak}" if weak else "ok"))
+    hard = weak if "surface" not in floors else [w for w in weak if delta_e(w[0], surface) < floors["surface"]]
+    if hard:
+        tail = "" if "surface" not in floors else f", hardly told from the surface (dE under {floors['surface']})"
+        out.append(Check("contrast vs surface", "fail", f"keys below {CONTRAST_MIN}:1 with no outline{tail}: {hard}"))
+    elif weak:
+        out.append(Check("contrast vs surface", "floor",
+                         f"keys below {CONTRAST_MIN}:1 with no outline, told from the surface by colour: {weak}"))
+    else:
+        out.append(Check("contrast vs surface", "pass", "ok"))
     fig._lienzo_print = pc.as_dict()
     return out
 
