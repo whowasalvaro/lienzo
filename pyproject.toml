@@ -6,7 +6,7 @@ readme = "README.md"
 requires-python = ">=3.12"
 license = "MIT"
 license-files = ["LICENSE", "src/lienzo/review/wada/LICENSE.md"]
-authors = [{ name = "Álvaro Álvarez Redondo" }]
+authors = [{ name = "whowasalvaro" }]
 keywords = ["figures", "matplotlib", "scientific visualisation", "colour palettes", "accessibility", "review"]
 classifiers = [
     "Development Status :: 3 - Alpha",
